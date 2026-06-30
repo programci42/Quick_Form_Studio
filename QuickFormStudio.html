@@ -1,0 +1,1679 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quick Form Studio</title>
+<style>
+  :root{
+    --bg:#2d2d30; --panel:#252526; --panel2:#333337; --border:#3f3f46;
+    --accent:#007acc; --text:#f1f1f1; --muted:#9b9b9b; --canvas:#c8c8cf;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;height:100%;font-family:"Segoe UI",Tahoma,sans-serif;
+    background:var(--bg);color:var(--text);font-size:13px;overflow:hidden;}
+  #app{display:flex;flex-direction:column;height:100vh;}
+
+  /* ---- Üst şerit ---- */
+  #toolbar{display:flex;align-items:center;gap:10px;padding:8px 12px;
+    background:var(--panel);border-bottom:1px solid var(--border);}
+  #toolbar .title{font-weight:600;margin-right:auto;letter-spacing:.3px;}
+  #toolbar .title span{color:var(--accent);}
+  button.tb{background:var(--panel2);color:var(--text);border:1px solid var(--border);
+    padding:6px 12px;border-radius:4px;cursor:pointer;font-size:12px;}
+  button.tb:hover{background:#3e3e42;}
+  button.tb.primary{background:var(--accent);border-color:var(--accent);font-weight:600;}
+  button.tb.primary:hover{background:#1c8fdc;}
+  button.tb.danger:hover{background:#a1260d;border-color:#a1260d;}
+  #uiLang{background:var(--panel2);color:var(--text);border:1px solid var(--border);
+    border-radius:4px;padding:5px 8px;font-size:12px;cursor:pointer;margin-right:6px;}
+  html[dir=rtl] .bindinfo,html[dir=rtl] .prop label{text-align:right;}
+
+  /* ---- Ana 3 sütun ---- */
+  #main{display:flex;flex:1;min-height:0;}
+  .col{display:flex;flex-direction:column;min-height:0;}
+  #toolbox{width:180px;background:var(--panel);border-right:1px solid var(--border);}
+  #properties{width:280px;background:var(--panel);border-left:1px solid var(--border);}
+  #center{flex:1;background:#1e1e1e;overflow:auto;padding:24px;}
+  .col h3{margin:0;padding:8px 12px;font-size:11px;text-transform:uppercase;
+    letter-spacing:.6px;color:var(--muted);background:var(--panel2);
+    border-bottom:1px solid var(--border);}
+  .scroll{overflow:auto;padding:8px;flex:1;}
+
+  /* ---- Araç kutusu öğeleri ---- */
+  .tool{display:flex;align-items:center;gap:8px;padding:7px 9px;margin:3px 0;
+    background:var(--panel2);border:1px solid var(--border);border-radius:4px;
+    cursor:grab;user-select:none;font-size:12px;}
+  .tool:hover{background:#3e3e42;border-color:var(--accent);}
+  .tool .ic{width:18px;height:18px;flex:none;display:inline-flex;align-items:center;
+    justify-content:center;color:var(--accent);}
+  .tool small{color:var(--muted);margin-left:auto;}
+
+  /* ---- Form yüzeyi ---- */
+  #formHost{display:inline-block;}
+  #formSurface{position:relative;background:var(--canvas);color:#000;
+    background-image:radial-gradient(rgba(0,0,0,.18) 1px,transparent 1px);
+    background-size:10px 10px;border:1px solid #555;
+    box-shadow:0 8px 30px rgba(0,0,0,.5);}
+  #formTitleBar{height:26px;background:linear-gradient(#4a6fa5,#3a5a8c);color:#fff;
+    display:flex;align-items:center;padding:0 8px;font-size:12px;cursor:default;
+    user-select:none;}
+  #formTitleBar .dots{margin-left:auto;color:#dfe;letter-spacing:2px;}
+  #formClient{position:absolute;left:0;right:0;top:26px;bottom:0;overflow:hidden;}
+
+  .ctrl{position:absolute;font-size:12px;cursor:move;user-select:none;
+    display:flex;align-items:center;}
+  .ctrl.sel{outline:1.5px dashed var(--accent);outline-offset:1px;}
+  .ctrl .rsz{position:absolute;right:-4px;bottom:-4px;width:9px;height:9px;
+    background:var(--accent);border:1px solid #fff;cursor:nwse-resize;display:none;}
+  .ctrl.sel .rsz{display:block;}
+
+  /* Kontrol görünümleri */
+  .c-button{background:#e1e1e1;border:1px solid #707070;border-radius:3px;
+    justify-content:center;color:#000;}
+  .c-textbox{background:#fff;border:1px solid #7a7a7a;padding:0 5px;color:#000;}
+  .c-label{background:transparent;color:#000;}
+  .c-combobox{background:#fff;border:1px solid #7a7a7a;padding:0 5px;color:#000;}
+  .c-combobox::after{content:"▾";margin-left:auto;color:#444;}
+  .c-checkbox::before{content:"☑";margin-right:5px;}
+  .c-radio::before{content:"◉";margin-right:5px;color:#33598c;}
+  .c-checkbox,.c-radio{background:transparent;color:#000;}
+  .c-listbox{background:#fff;border:1px solid #7a7a7a;align-items:flex-start;
+    flex-direction:column;padding:2px 4px;overflow:hidden;color:#000;}
+  .c-listbox div{width:100%;padding:1px 2px;}
+  .c-listbox div:first-child{background:#cfe2ff;}
+  .c-grid{background:#fff;border:1px solid #7a7a7a;flex-direction:column;
+    align-items:stretch;overflow:hidden;color:#000;padding:0;}
+  .c-grid .gh{display:flex;background:#eef0f3;border-bottom:1px solid #c4c4c4;font-weight:600;}
+  .c-grid .gr{display:flex;border-bottom:1px solid #e3e3e3;}
+  .c-grid .gc{flex:1;padding:2px 6px;border-right:1px solid #e3e3e3;
+    white-space:nowrap;overflow:hidden;}
+  .c-picture{background:#d8d8d8;border:1px solid #7a7a7a;justify-content:center;color:#888;}
+  .c-panel{background:rgba(255,255,255,.35);border:1px solid #8a8a8a;}
+  .c-groupbox{border:1px solid #8a8a8a;border-radius:3px;align-items:flex-start;
+    flex-direction:column;color:#000;background:transparent;}
+  .c-groupbox .gbt{position:absolute;top:-9px;left:8px;background:var(--canvas);
+    padding:0 4px;font-size:11px;}
+
+  /* ---- Özellikler paneli ---- */
+  .prop{padding:6px 12px;border-bottom:1px solid #2a2a2c;}
+  .prop label{display:block;color:var(--muted);font-size:11px;margin-bottom:3px;}
+  .prop input[type=text],.prop input[type=number],.prop select,.prop textarea{
+    width:100%;background:#1e1e1e;border:1px solid var(--border);color:var(--text);
+    padding:5px 6px;border-radius:3px;font-size:12px;font-family:inherit;}
+  .prop textarea{resize:vertical;min-height:64px;}
+  .prop .row{display:flex;gap:8px;}
+  .prop .row>div{flex:1;}
+  .prop .inline{display:flex;align-items:center;gap:8px;}
+  .prop .inline input[type=checkbox]{width:auto;}
+  .prop .inline input[type=color]{width:42px;height:26px;padding:0;border:1px solid var(--border);background:#1e1e1e;}
+  .hint{padding:10px 12px;color:var(--muted);font-size:11px;line-height:1.5;}
+
+  /* ---- C# önizleme modalı ---- */
+  #modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;
+    align-items:center;justify-content:center;z-index:50;}
+  #modal .box{width:min(820px,92vw);height:80vh;background:var(--panel);
+    border:1px solid var(--border);border-radius:8px;display:flex;flex-direction:column;
+    box-shadow:0 20px 60px rgba(0,0,0,.6);}
+  #modal .box header{display:flex;align-items:center;padding:10px 14px;
+    border-bottom:1px solid var(--border);}
+  #modal .box header b{margin-right:auto;}
+  #modal pre{flex:1;margin:0;overflow:auto;padding:14px 16px;background:#1e1e1e;
+    color:#d4d4d4;font-family:Consolas,"Cascadia Code",monospace;font-size:12.5px;
+    line-height:1.5;white-space:pre;border-radius:0 0 8px 8px;tab-size:4;}
+  /* C# söz dizimi renkleri (VS Dark) */
+  .t-kw{color:#569cd6;} .t-type{color:#4ec9b1;} .t-str{color:#ce9178;}
+  .t-com{color:#6a9955;font-style:italic;} .t-num{color:#b5cea8;}
+  .t-mem{color:#dcdcaa;} .t-pp{color:#c586c0;}
+
+  /* Akıllı hizalama kılavuz çizgileri */
+  .guide{position:absolute;z-index:9999;pointer-events:none;}
+  .guide.v{width:0;border-left:1px dashed #ff3b8b;}
+  .guide.h{height:0;border-top:1px dashed #ff3b8b;}
+
+  /* z-order düğmeleri (özellikler panelinde) */
+  .zbar{display:flex;gap:6px;padding:8px 12px;border-bottom:1px solid #2a2a2c;}
+  .zbar button{flex:1;background:var(--panel2);color:var(--text);
+    border:1px solid var(--border);border-radius:4px;padding:6px;cursor:pointer;font-size:11.5px;}
+  .zbar button:hover{background:#3e3e42;border-color:var(--accent);}
+  .prop input:disabled{opacity:.45;}
+
+  /* DataGridView sütun editörü */
+  .coledit{display:flex;flex-direction:column;gap:2px;margin-bottom:6px;}
+  .colrow{display:flex;gap:4px;align-items:center;}
+  .colrow .cn{flex:1;min-width:0;}
+  .colrow .cn.idc{flex:1;color:#d7a; font-weight:600;padding:5px 6px;}
+  .colrow .cw{width:54px;flex:none;}
+  .colrow.idrow{opacity:.85;}
+  .cbtn{flex:none;width:24px;background:var(--panel2);color:var(--text);
+    border:1px solid var(--border);border-radius:3px;cursor:pointer;padding:4px 0;font-size:11px;}
+  .cbtn:hover{background:#3e3e42;border-color:var(--accent);}
+  .cbtn.del:hover{background:#a1260d;border-color:#a1260d;}
+  .lock{flex:none;width:24px;text-align:center;}
+  .addcol{width:100%;background:var(--panel2);color:var(--text);border:1px dashed var(--border);
+    border-radius:4px;cursor:pointer;padding:6px;font-size:12px;}
+  .addcol:hover{border-color:var(--accent);}
+  .bindinfo{font-size:11px;color:#e0a04d;padding:2px 0 2px 2px;}
+  .bindinfo.ok{color:#5bb06a;}
+  .bindinfo.sm{padding-left:6px;margin:0 0 4px;}
+  div.prop.bindinfo{padding:6px 12px;border-bottom:1px solid #2a2a2c;}
+  #status{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);
+    background:var(--accent);color:#fff;padding:10px 18px;border-radius:6px;
+    box-shadow:0 6px 20px rgba(0,0,0,.4);opacity:0;transition:opacity .25s;
+    pointer-events:none;z-index:60;}
+  #status.show{opacity:1;}
+
+  /* ---- Dil seçim modalı ---- */
+  #langModal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;
+    align-items:center;justify-content:center;z-index:55;}
+  #langModal .lbox{width:min(520px,92vw);background:var(--panel);
+    border:1px solid var(--border);border-radius:10px;padding:22px;
+    box-shadow:0 20px 60px rgba(0,0,0,.6);}
+  #langModal h4{margin:0 0 4px;font-size:16px;}
+  #langModal p{margin:0 0 16px;color:var(--muted);font-size:12px;}
+  .lgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .lgrid button{display:flex;flex-direction:column;align-items:flex-start;gap:3px;
+    background:var(--panel2);color:var(--text);border:1px solid var(--border);
+    border-radius:7px;padding:12px 14px;cursor:pointer;text-align:left;}
+  .lgrid button:hover{background:#3e3e42;border-color:var(--accent);}
+  .lgrid button b{font-size:14px;}
+  .lgrid button small{color:var(--muted);font-size:11px;line-height:1.3;}
+  .lgrid button[data-lang=html]{grid-column:1 / -1;}
+  #lmCancel{margin-top:16px;width:100%;background:transparent;color:var(--muted);
+    border:1px solid var(--border);border-radius:6px;padding:8px;cursor:pointer;}
+  #lmCancel:hover{background:var(--panel2);color:var(--text);}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="toolbar">
+    <select id="uiLang" title="Interface language">
+      <option value="tr">🇹🇷 Türkçe</option>
+      <option value="en">🇬🇧 English</option>
+      <option value="fr">🇫🇷 Français</option>
+      <option value="it">🇮🇹 Italiano</option>
+      <option value="es">🇪🇸 Español</option>
+      <option value="ru">🇷🇺 Русский</option>
+      <option value="ar">🇸🇦 العربية</option>
+      <option value="zh">🇨🇳 中文</option>
+      <option value="ja">🇯🇵 日本語</option>
+    </select>
+    <div class="title">Quick Form Studio · <span>Form Tasarımcısı</span></div>
+    <button class="tb danger" id="btnDel" title="Seçili kontrolü sil (Delete)">Kontrolü Sil</button>
+    <button class="tb" id="btnClear">Temizle</button>
+    <button class="tb" id="btnPreview">C# Önizle</button>
+    <button class="tb primary" id="btnDownload">⬇ TASARIMI İNDİR</button>
+  </div>
+
+  <div id="main">
+    <!-- SOL: Araç kutusu -->
+    <div class="col" id="toolbox">
+      <h3>Araç Kutusu</h3>
+      <div class="scroll" id="toolList"></div>
+    </div>
+
+    <!-- ORTA: Form yüzeyi -->
+    <div id="center">
+      <div id="formHost">
+        <div id="formSurface">
+          <div id="formTitleBar"><span id="formTitleText">Form1</span><span class="dots">— □ ✕</span></div>
+          <div id="formClient"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SAĞ: Özellikler -->
+    <div class="col" id="properties">
+      <h3>Özellikler</h3>
+      <div class="scroll" id="propList"></div>
+    </div>
+  </div>
+</div>
+
+<div id="modal">
+  <div class="box">
+    <header><b>Oluşturulan program.cs (C#)</b>
+      <button class="tb" id="btnCopy">Kopyala</button>
+      <button class="tb" id="btnCloseModal" style="margin-left:8px">Kapat</button>
+    </header>
+    <pre id="codeOut"></pre>
+  </div>
+</div>
+<div id="langModal">
+  <div class="lbox">
+    <h4>Hangi dilde indirmek istersiniz?</h4>
+    <p>Tasarımınız seçtiğiniz dile çevrilip indirilecek.</p>
+    <div class="lgrid">
+      <button data-lang="cs"><b>C#</b><small>Quick_Program.exe + program.cs (zip)</small></button>
+      <button data-lang="vb"><b>VB.NET</b><small>Quick_Program.exe + program.vb (zip)</small></button>
+      <button data-lang="cpp"><b>C++</b><small>Win32 API · tek .cpp dosyası</small></button>
+      <button data-lang="py"><b>Python</b><small>Tkinter · tek .py dosyası</small></button>
+      <button data-lang="html"><b>HTML5</b><small>Tek .html dosyası · kayıtlar localStorage'da saklanır</small></button>
+    </div>
+    <button id="lmCancel">Vazgeç</button>
+  </div>
+</div>
+<div id="status"></div>
+
+<script>
+/* ============================================================================
+   Gömülü Quick_Program.exe (base64). İndirme anında program.cs ile zip'lenir.
+============================================================================ */
+const EXE_B64 = "TVqQAAMAAAAEAAAA//8AALgAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAgAAAAA4fug4AtAnNIbgBTM0hVGhpcyBwcm9ncmFtIGNhbm5vdCBiZSBydW4gaW4gRE9TIG1vZGUuDQ0KJAAAAAAAAABQRQAATAEDAIhDkqoAAAAAAAAAAOAAIgALATAAACAAAAAKAAAAAAAA8j4AAAAgAAAAQAAAAABAAAAgAAAAAgAABAAAAAAAAAAGAAAAAAAAAACAAAAAAgAAAAAAAAIAYIUAABAAABAAAAAAEAAAEAAAAAAAABAAAAAAAAAAAAAAAJ8+AABPAAAAAEAAAEAGAAAAAAAAAAAAAAAAAAAAAAAAAGAAAAwAAAAIPgAAOAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIAAACAAAAAAAAAAAAAAACCAAAEgAAAAAAAAAAAAAAC50ZXh0AAAA+B4AAAAgAAAAIAAAAAIAAAAAAAAAAAAAAAAAACAAAGAucnNyYwAAAEAGAAAAQAAAAAgAAAAiAAAAAAAAAAAAAAAAAABAAABALnJlbG9jAAAMAAAAAGAAAAACAAAAKgAAAAAAAAAAAAAAAAAAQAAAQgAAAAAAAAAAAAAAAAAAAADTPgAAAAAAAEgAAAACAAUATCYAALwXAAADAAIAAQAABgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABswBADBAAAAAQAAEQAoEQAACgAWKBIAAAoAKBMAAApvFAAACgoUCwIsDgKOLAoCFpooFQAACisBFgwILAgAAhaaCwArOwAGcgEAAHAoFgAACg0GchcAAHAoFgAAChMECSgVAAAKEwURBSwECQsrEBEEKBUAAAoTBhEGLAMRBAsABxT+ARMHEQcsFgByLQAAcHI0AQBwFh8wKBcAAAomKywAAHMHAAAGBygCAAAGAADeGxMIABEIbxgAAApyUAEAcBYfECgXAAAKJgDeACoAAAABEAAAAACVABClABsSAAABGzAGALYAAAACAAARAAMoGQAACgoDcpwBAHAbbxoAAAoLBy0HcxsAAAorBXMcAAAKDABzHQAACiUXbx4AAAoAJRZvHwAACgAlFm8gAAAKACUWbyEAAAoADQlvIgAACgYoBQAABigBAAArbyQAAAoACAkXjSwAAAElFgaibyUAAAoTBBEEbyYAAApvJwAAChMFEQUsEQADEQRvJgAACigGAAAGAN4cAhEEbygAAAooAwAABgAA3gsILAcIbykAAAoA3CoAAAEQAAACACUAhaoACwAAAAATMAQAnwAAAAMAABEAAygEAAAGCgYUKCoAAAoMCCwoAAZvKwAACo4sEReNEAAAASUWFo0sAAABoisBFA0GFAlvLAAACiYrYwNvLQAACn4CAAAEJS0XJn4BAAAE/gYKAAAGcy4AAAolgAIAAAQoAgAAKwsHFCgwAAAKEwQRBCwYAAcoMQAACnQZAAABEwURBSgyAAAKACsTcqQBAHByNAEAcBYfMCgXAAAKJioAEzADAGQAAAAEAAARAAACby0AAAoKFgsrSQYHmgwACB84bzMAAAp+AwAABCUtFyZ+AQAABP4GCwAABnM0AAAKJYADAAAEKAMAACsNCRQoKgAAChMEEQQsBQkTBSsQAAcXWAsHBo5pMrEUEwUrABEFKhMwBQBZAQAABgAAEQBzNQAACiVyEwMAcG82AAAKACVyKQMAcG82AAAKACVySQMAcG82AAAKACVyaQMAcG82AAAKACVyrQMAcG82AAAKACVyywMAcG82AAAKACVy8wMAcG82AAAKACVyGQQAcG82AAAKACVySwQAcG82AAAKACVyfQQAcG82AAAKACVypwQAcG82AAAKAAoAAheNNQAAASUWHwqdbzcAAAoLFgw4owAAAAcImg0ACW84AAAKEwQRBHLbBABwbzkAAAotDhEEcuUEAHBvOQAACisBFxMFEQUsbgARBB8ibzoAAAoTBhEEHyJvOwAAChMHEQYWMggRBxEG/gIrARYTCBEILEIAEQQRBhdYEQcRBlkXWW88AAAKbzgAAAoTCREJbz0AAAoWMQ0GEQlvPgAAChb+ASsBFhMKEQosCQYRCW82AAAKAAAAAAgXWAwIB45pP1T///8GEwsrABELKgAAABswBQAAAQAABwAAEQBzPwAACgoGcu0EAHACKEAAAAooQQAACm9CAAAKJgZvQwAACiYAA29EAAAKCziXAAAAB29FAAAKdCAAAAEMAAhvRgAACg0JLAIrfgYdjSwAAAElFnIRBQBwoiUXCG9HAAAKEwQSBChIAAAKoiUYch8FAHCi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AAABAAAAAAAAAAAAAAAAAOsDAAAEAAAAAAAAAAAAAADPAWwAAAAAAAQAAAAAAAAAAAAAAM8B+QMAAAAABAAAAAAAAAAAAAAAzwHKBgAAAAAEAAAAAAAAAAAAAADPAacBAAAAAAQAAwBHAH8AXwDsAF8AJAEAAAAAADw+OV9fMV8wADxJbnZva2U+Yl9fMV8wADw+OV9fMl8wADxGaW5kTWFpbj5iX18yXzAASUVudW1lcmFibGVgMQBMaXN0YDEASW50MzIARnVuY2AyADw+OQA8TW9kdWxlPgBTeXN0ZW0uSU8AbXNjb3JsaWIAPD5jAFN5c3RlbS5Db2xsZWN0aW9ucy5HZW5lcmljAE1pY3Jvc29mdC5WaXN1YWxCYXNpYwBBZGQAU3lzdGVtLkNvbGxlY3Rpb25zLlNwZWNpYWxpemVkAENyZWF0ZUluc3RhbmNlAENvbXBpbGVBc3NlbWJseUZyb21Tb3VyY2UAc291cmNlAEFkZFJhbmdlAEludm9rZQBFbnVtZXJhYmxlAElEaXNwb3NhYmxlAHNldF9HZW5lcmF0ZUV4ZWN1dGFibGUAUnVudGltZVR5cGVIYW5kbGUAR2V0VHlwZUZyb21IYW5kbGUARmlsZQBnZXRfTmFtZQBHZXRGaWxlTmFtZQBnZXRfTGluZQBBcHBlbmRMaW5lAENvbWJpbmUAZ2V0X1BhcmFtZXRlclR5cGUAU3lzdGVtLkNvcmUATWV0aG9kQmFzZQBDb2xsZWN0aW9uQmFzZQBEaXNwb3NlAFNUQVRocmVhZEF0dHJpYnV0ZQBDb21waWxlckdlbmVyYXRlZEF0dHJpYnV0ZQBHdWlkQXR0cmlidXRlAERlYnVnZ2FibGVBdHRyaWJ1dGUAQ29tVmlzaWJsZUF0dHJpYnV0ZQBBc3NlbWJseVRpdGxlQXR0cmlidXRlAEFzc2VtYmx5VHJhZGVtYXJrQXR0cmlidXRlAFRhcmdldEZyYW1ld29ya0F0dHJpYnV0ZQBBc3NlbWJseUZpbGVWZXJzaW9uQXR0cmlidXRlAEFzc2VtYmx5Q29uZmlndXJhdGlvbkF0dHJpYnV0ZQBBc3NlbWJseURlc2NyaXB0aW9uQXR0cmlidXRlAENvbXBpbGF0aW9uUmVsYXhhdGlvbnNBdHRyaWJ1dGUAQXNzZW1ibHlQcm9kdWN0QXR0cmlidXRlAEFzc2VtYmx5Q29weXJpZ2h0QXR0cmlidXRlAEFzc2VtYmx5Q29tcGFueUF0dHJpYnV0ZQBSdW50aW1lQ29tcGF0aWJpbGl0eUF0dHJpYnV0ZQBRdWlja19Qcm9ncmFtLmV4ZQBMYXN0SW5kZXhPZgBTeXN0ZW0uUnVudGltZS5WZXJzaW9uaW5nAGdldF9Jc1dhcm5pbmcAVG9TdHJpbmcAU3Vic3RyaW5nAHNjcmlwdFBhdGgAZ2V0X0xlbmd0aABFbmRzV2l0aABTdGFydHNXaXRoAFF1aWNrX1Byb2dyYW0AU3lzdGVtAFRyaW0ASXNBc3NpZ25hYmxlRnJvbQBGb3JtAEZpbmRNYWluAEFwcERvbWFpbgBnZXRfQ3VycmVudERvbWFpbgBnZXRfQ29sdW1uAE1lc3NhZ2VCb3hJY29uAEFwcGxpY2F0aW9uAHNldF9JbmNsdWRlRGVidWdJbmZvcm1hdGlvbgBTeXN0ZW0uUmVmbGVjdGlvbgBTdHJpbmdDb2xsZWN0aW9uAENvbXBpbGVyRXJyb3JDb2xsZWN0aW9uAEV4Y2VwdGlvbgBTdHJpbmdDb21wYXJpc29uAFJ1bgBNZXRob2RJbmZvAE1lbWJlckluZm8AUGFyYW1ldGVySW5mbwBDb25zdHJ1Y3RvckluZm8ATWljcm9zb2Z0LkNTaGFycABTeXN0ZW0uTGlucQBDaGFyAGdldF9FcnJvck51bWJlcgBWQkNvZGVQcm92aWRlcgBDU2hhcnBDb2RlUHJvdmlkZXIAQ29kZURvbVByb3ZpZGVyAFN0cmluZ0J1aWxkZXIATGF1bmNoZXIAU3lzdGVtLkNvZGVEb20uQ29tcGlsZXIAU2NyaXB0UnVubmVyAENvbXBpbGVyRXJyb3IASUVudW1lcmF0b3IAR2V0RW51bWVyYXRvcgBBY3RpdmF0b3IALmN0b3IALmNjdG9yAEdldENvbnN0cnVjdG9yAFN5c3RlbS5EaWFnbm9zdGljcwBHZXRNZXRob2RzAFN5c3RlbS5SdW50aW1lLkludGVyb3BTZXJ2aWNlcwBTeXN0ZW0uUnVudGltZS5Db21waWxlclNlcnZpY2VzAEdldFJlZmVyZW5jZXMARGVidWdnaW5nTW9kZXMAZ2V0X1JlZmVyZW5jZWRBc3NlbWJsaWVzAEVuYWJsZVZpc3VhbFN0eWxlcwBHZXRUeXBlcwBFbXB0eVR5cGVzAEJpbmRpbmdGbGFncwBhcmdzAFN5c3RlbS5XaW5kb3dzLkZvcm1zAENvbnRhaW5zAFN5c3RlbS5Db2xsZWN0aW9ucwBNZXNzYWdlQm94QnV0dG9ucwBDb21waWxlclBhcmFtZXRlcnMAR2V0UGFyYW1ldGVycwBnZXRfRXJyb3JzAHNldF9UcmVhdFdhcm5pbmdzQXNFcnJvcnMAZ2V0X0hhc0Vycm9ycwBTaG93RXJyb3JzAGVycm9ycwBDb21waWxlclJlc3VsdHMARXhpc3RzAENvbmNhdABnZXRfSXNBYnN0cmFjdABPYmplY3QAU3BsaXQAU2V0Q29tcGF0aWJsZVRleHRSZW5kZXJpbmdEZWZhdWx0AEZpcnN0T3JEZWZhdWx0AERpYWxvZ1Jlc3VsdABnZXRfQ3VycmVudABNb3ZlTmV4dABTeXN0ZW0uVGV4dABSZWFkQWxsVGV4dABnZXRfRXJyb3JUZXh0AFNob3cATWVzc2FnZUJveABUb0FycmF5AGdldF9Db21waWxlZEFzc2VtYmx5AGFzc2VtYmx5AHNldF9HZW5lcmF0ZUluTWVtb3J5AGdldF9CYXNlRGlyZWN0b3J5AG9wX0VxdWFsaXR5AG9wX0luZXF1YWxpdHkAAAAAABVwAHIAbwBnAHIAYQBtAC4AYwBzAAAVcAByAG8AZwByAGEAbQAuAHYAYgAAgQXHAGEAbAAxAV8BdAAxAXIAMQFsAGEAYwBhAGsAIABrAG8AZAAgAGQAbwBzAHkAYQBzADEBIABiAHUAbAB1AG4AYQBtAGEAZAAxAS4ACgAKAEUAWABFACcAbgBpAG4AIABiAHUAbAB1AG4AZAB1AB8BdQAgAGsAbABhAHMA9gByAGQAZQAgACcAcAByAG8AZwByAGEAbQAuAGMAcwAnACAAKABDACMAKQAgAHYAZQB5AGEAIAAnAHAAcgBvAGcAcgBhAG0ALgB2AGIAJwAgACgAVgBCAC4ATgBFAFQAKQAgAGQAbwBzAHkAYQBzADEBIABvAGwAbQBhAGwAMQFkADEBcgAuAAEbUQB1AGkAYwBrAF8AUAByAG8AZwByAGEAbQAAS1EAdQBpAGMAawBfAFAAcgBvAGcAcgBhAG0AIAAtACAAxwBhAGwAMQFfAW0AYQAgAFoAYQBtAGEAbgAxASAASABhAHQAYQBzADEBAQcuAHYAYgAAgW1LAG8AZABkAGEAIABnAGkAcgBpAF8BIABuAG8AawB0AGEAcwAxASAAYgB1AGwAdQBuAGEAbQBhAGQAMQEuAAoACgBCAGkAcgAgACcAcwB0AGEAdABpAGMAIAB2AG8AaQBkACAATQBhAGkAbgAoACkAJwAgAG0AZQB0AG8AZAB1ACAAZQBrAGwAZQB5AGkAbgAgACgAaQDnAGkAbgBkAGUAIABBAHAAcABsAGkAYwBhAHQAaQBvAG4ALgBSAHUAbgAoAC4ALgAuACkAIADnAGEAHwExAXIAMQFuACkAIAB2AGUAeQBhACAARgBvAHIAbQAnAGQAYQBuACAAdAD8AHIAZQB5AGUAbgAgAHAAYQByAGEAbQBlAHQAcgBlAHMAaQB6ACAAawB1AHIAdQBjAHUAeQBhACAAcwBhAGgAaQBwACAAYgBpAHIAIABzADEBbgAxAWYAIAB0AGEAbgAxAW0AbABhAHkAMQFuAC4AARVTAHkAcwB0AGUAbQAuAGQAbABsAAAfUwB5AHMAdABlAG0ALgBDAG8AcgBlAC4AZABsAGwAAB9TAHkAcwB0AGUAbQAuAEQAYQB0AGEALgBkAGwAbAAAQ1MAeQBzAHQAZQBtAC4ARABhAHQAYQAuAEQAYQB0AGEAUwBlAHQARQB4AHQAZQBuAHMAaQBvAG4AcwAuAGQAbABsAAAdUwB5AHMAdABlAG0ALgBYAG0AbAAuAGQAbABsAAAnUwB5AHMAdABlAG0ALgBYAG0AbAAuAEwAaQBuAHEALgBkAGwAbAAAJVMAeQBzAHQAZQBtAC4ARAByAGEAdwBpAG4AZwAuAGQAbABsAAAxUwB5AHMAdABlAG0ALgBXAGkAbgBkAG8AdwBzAC4ARgBvAHIAbQBzAC4AZABsAGwAADFTAHkAcwB0AGUAbQAuAEMAbwBuAGYAaQBnAHUAcgBhAHQAaQBvAG4ALgBkAGwAbAAAKU0AaQBjAHIAbwBzAG8AZgB0AC4AQwBTAGgAYQByAHAALgBkAGwAbAAAM00AaQBjAHIAbwBzAG8AZgB0AC4AVgBpAHMAdQBhAGwAQgBhAHMAaQBjAC4AZABsAGwAAAkvAC8AIwByAAAHJwAjAHIAASNLAG8AZAAgAGQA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AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
+
+/* ============================================================================
+   Kontrol tanımları
+============================================================================ */
+const TOOLS = [
+  {type:"Button",       label:"Button",       cls:"Button",       icon:"▭", w:90,  h:28,  text:"button"},
+  {type:"TextBox",      label:"TextBox",      cls:"TextBox",      icon:"⌶", w:140, h:24,  text:""},
+  {type:"Label",        label:"Label",        cls:"Label",        icon:"A", w:60,  h:20,  text:"label"},
+  {type:"ComboBox",     label:"ComboBox",     cls:"ComboBox",     icon:"▾", w:140, h:24,  text:"", items:["Öğe 1","Öğe 2"]},
+  {type:"CheckBox",     label:"CheckBox",     cls:"CheckBox",     icon:"☑", w:110, h:22,  text:"checkBox"},
+  {type:"RadioButton",  label:"RadioButton",  cls:"RadioButton",  icon:"◉", w:120, h:22,  text:"radioButton"},
+  {type:"ListBox",      label:"ListBox",      cls:"ListBox",      icon:"≡", w:150, h:90,  items:["Öğe 1","Öğe 2","Öğe 3"]},
+  {type:"DataGridView", label:"DataGridView", cls:"DataGridView", icon:"▦", w:360, h:160, columns:["Ad","Soyad","Sehir"]},
+  {type:"PictureBox",   label:"PictureBox",   cls:"PictureBox",   icon:"🖼", w:100, h:100},
+  {type:"Panel",        label:"Panel",        cls:"Panel",        icon:"▣", w:160, h:120},
+  {type:"GroupBox",     label:"GroupBox",     cls:"GroupBox",     icon:"◰", w:180, h:120, text:"groupBox"},
+];
+const DEFS = {}; TOOLS.forEach(t=>DEFS[t.type]=t);
+
+/* Excel benzeri hazır tablo stilleri. Renkler: [başlıkBG, başlıkFG, satırAlt(alternatif), gridÇizgi] */
+const STYLES = {
+  none:  {label:"Stilsiz",      head:["#f0f0f0","#000000"], alt:"#ffffff", grid:"#d4d4d4"},
+  mavi:  {label:"Mavi (açık)",  head:["#4a86c5","#ffffff"], alt:"#dbe9f5", grid:"#a9c7e6"},
+  yesil: {label:"Yeşil",        head:["#4f9a52","#ffffff"], alt:"#dcefdc", grid:"#a9d3aa"},
+  turuncu:{label:"Turuncu",     head:["#d97b29","#ffffff"], alt:"#fbe6d0", grid:"#e6c19a"},
+  gri:   {label:"Gri şeritli",  head:["#5a5a5a","#ffffff"], alt:"#ededed", grid:"#c8c8c8"},
+  koyu:  {label:"Koyu",         head:["#2d2d30","#ffffff"], alt:"#3a3a3d", grid:"#4a4a4d", dark:true},
+};
+
+/* Bağlama anahtarı: Türkçe -> ASCII, sonra harf/rakam dışını at.
+   Kontrol Name'i ile grid sütun adını eşleştirmek için kullanılır. */
+function bindKey(s){
+  const map={"ş":"s","Ş":"S","ı":"i","İ":"I","ö":"o","Ö":"O","ğ":"g","Ğ":"G","ü":"u","Ü":"U","ç":"c","Ç":"C"};
+  return String(s||"").replace(/[şŞıİöÖğĞüÜçÇ]/g,m=>map[m]).replace(/[^A-Za-z0-9_]/g,"");
+}
+/* Bir grid sütununa bağlı kontrolü bulur (TextBox/ComboBox/CheckBox, Name eşleşmesi). */
+function boundControl(colName){
+  const k=bindKey(colName);
+  return state.controls.find(c=>["TextBox","ComboBox","CheckBox"].includes(c.type) && bindKey(c.name)===k);
+}
+
+/* ============================================================================
+   Arayüz dili (i18n). WinForms özellik adları (Name/Width/Dock...) teknik
+   olduğundan çevrilmez; yalnızca arayüz metinleri çevrilir.
+============================================================================ */
+const I18N = {
+  tr:{subtitle:"Form Tasarımcısı",del:"Kontrolü Sil",clear:"Temizle",preview:"C# Önizle",download:"TASARIMI İNDİR",toolbox:"Araç Kutusu",props:"Özellikler",copy:"Kopyala",close:"Kapat",cancel:"Vazgeç",langQ:"Hangi dilde indirmek istersiniz?",langSub:"Tasarımınız seçtiğiniz dile çevrilip indirilecek.",gen:"Oluşturulan kod",formHint:"Bir kontrol seçilmedi — Form özellikleri gösteriliyor. Soldan kontrol sürükleyip forma bırakın.",tableStyle:"Tablo Stili",columns:"Sütunlar (ilk sütun id, kilitli)",addCol:"+ Sütun Ekle",bound:"Bağlı sütun",notBound:"Hiçbir grid sütunuyla eşleşmiyor",noBoundCtrl:"bağlı kontrol yok",boundSuffix:"bağlı",zBackShort:"Arkaya",zFrontShort:"Öne",zBack:"En arkaya",zBwd:"Bir geri",zFwd:"Bir ileri",zFront:"En öne",clearConfirm:"Tüm kontroller silinsin mi?",tZ:"Z-düzeni güncellendi",tCopy:"Kod panoya kopyalandı",tDownloaded:"İndirildi:",itemsLabel:"Items (her satır bir öğe)",style_none:"Stilsiz",style_mavi:"Mavi (açık)",style_yesil:"Yeşil",style_turuncu:"Turuncu",style_gri:"Gri şeritli",style_koyu:"Koyu"},
+  en:{subtitle:"Form Designer",del:"Delete Control",clear:"Clear",preview:"Preview C#",download:"DOWNLOAD DESIGN",toolbox:"Toolbox",props:"Properties",copy:"Copy",close:"Close",cancel:"Cancel",langQ:"Which language to download in?",langSub:"Your design will be converted to the selected language.",gen:"Generated code",formHint:"No control selected — showing Form properties. Drag a control from the left onto the form.",tableStyle:"Table Style",columns:"Columns (first column id, locked)",addCol:"+ Add Column",bound:"Bound column",notBound:"Not matched to any grid column",noBoundCtrl:"no bound control",boundSuffix:"bound",zBackShort:"Back",zFrontShort:"Front",zBack:"Send to back",zBwd:"Send backward",zFwd:"Bring forward",zFront:"Bring to front",clearConfirm:"Delete all controls?",tZ:"Z-order updated",tCopy:"Code copied to clipboard",tDownloaded:"Downloaded:",itemsLabel:"Items (one per line)",style_none:"None",style_mavi:"Blue (light)",style_yesil:"Green",style_turuncu:"Orange",style_gri:"Gray striped",style_koyu:"Dark"},
+  fr:{subtitle:"Concepteur de formulaire",del:"Supprimer le contrôle",clear:"Effacer",preview:"Aperçu C#",download:"TÉLÉCHARGER LE DESIGN",toolbox:"Boîte à outils",props:"Propriétés",copy:"Copier",close:"Fermer",cancel:"Annuler",langQ:"Dans quel langage télécharger ?",langSub:"Votre design sera converti dans le langage choisi.",gen:"Code généré",formHint:"Aucun contrôle sélectionné — propriétés du formulaire. Faites glisser un contrôle depuis la gauche.",tableStyle:"Style de tableau",columns:"Colonnes (première colonne id, verrouillée)",addCol:"+ Ajouter une colonne",bound:"Colonne liée",notBound:"Ne correspond à aucune colonne",noBoundCtrl:"aucun contrôle lié",boundSuffix:"lié",zBackShort:"Arrière",zFrontShort:"Avant",zBack:"Arrière-plan",zBwd:"Reculer",zFwd:"Avancer",zFront:"Premier plan",clearConfirm:"Supprimer tous les contrôles ?",tZ:"Ordre de plan mis à jour",tCopy:"Code copié dans le presse-papiers",tDownloaded:"Téléchargé :",itemsLabel:"Items (un par ligne)",style_none:"Aucun",style_mavi:"Bleu (clair)",style_yesil:"Vert",style_turuncu:"Orange",style_gri:"Gris rayé",style_koyu:"Sombre"},
+  it:{subtitle:"Designer di form",del:"Elimina controllo",clear:"Pulisci",preview:"Anteprima C#",download:"SCARICA DESIGN",toolbox:"Casella degli strumenti",props:"Proprietà",copy:"Copia",close:"Chiudi",cancel:"Annulla",langQ:"In quale linguaggio scaricare?",langSub:"Il tuo design sarà convertito nel linguaggio scelto.",gen:"Codice generato",formHint:"Nessun controllo selezionato — proprietà del form. Trascina un controllo da sinistra sul form.",tableStyle:"Stile tabella",columns:"Colonne (prima colonna id, bloccata)",addCol:"+ Aggiungi colonna",bound:"Colonna collegata",notBound:"Nessuna colonna corrispondente",noBoundCtrl:"nessun controllo collegato",boundSuffix:"collegato",zBackShort:"Dietro",zFrontShort:"Avanti",zBack:"In fondo",zBwd:"Indietro",zFwd:"Avanti",zFront:"In primo piano",clearConfirm:"Eliminare tutti i controlli?",tZ:"Ordine Z aggiornato",tCopy:"Codice copiato negli appunti",tDownloaded:"Scaricato:",itemsLabel:"Items (uno per riga)",style_none:"Nessuno",style_mavi:"Blu (chiaro)",style_yesil:"Verde",style_turuncu:"Arancione",style_gri:"Grigio righe",style_koyu:"Scuro"},
+  es:{subtitle:"Diseñador de formularios",del:"Eliminar control",clear:"Limpiar",preview:"Vista previa C#",download:"DESCARGAR DISEÑO",toolbox:"Cuadro de herramientas",props:"Propiedades",copy:"Copiar",close:"Cerrar",cancel:"Cancelar",langQ:"¿En qué lenguaje descargar?",langSub:"Tu diseño se convertirá al lenguaje elegido.",gen:"Código generado",formHint:"Ningún control seleccionado — propiedades del formulario. Arrastra un control desde la izquierda.",tableStyle:"Estilo de tabla",columns:"Columnas (primera columna id, bloqueada)",addCol:"+ Añadir columna",bound:"Columna vinculada",notBound:"No coincide con ninguna columna",noBoundCtrl:"sin control vinculado",boundSuffix:"vinculado",zBackShort:"Atrás",zFrontShort:"Frente",zBack:"Al fondo",zBwd:"Atrás",zFwd:"Adelante",zFront:"Al frente",clearConfirm:"¿Eliminar todos los controles?",tZ:"Orden Z actualizado",tCopy:"Código copiado al portapapeles",tDownloaded:"Descargado:",itemsLabel:"Items (uno por línea)",style_none:"Ninguno",style_mavi:"Azul (claro)",style_yesil:"Verde",style_turuncu:"Naranja",style_gri:"Gris rayado",style_koyu:"Oscuro"},
+  ru:{subtitle:"Конструктор форм",del:"Удалить элемент",clear:"Очистить",preview:"Просмотр C#",download:"СКАЧАТЬ ДИЗАЙН",toolbox:"Панель элементов",props:"Свойства",copy:"Копировать",close:"Закрыть",cancel:"Отмена",langQ:"На каком языке скачать?",langSub:"Ваш дизайн будет преобразован в выбранный язык.",gen:"Сгенерированный код",formHint:"Элемент не выбран — показаны свойства формы. Перетащите элемент слева на форму.",tableStyle:"Стиль таблицы",columns:"Столбцы (первый столбец id, заблокирован)",addCol:"+ Добавить столбец",bound:"Связанный столбец",notBound:"Нет совпадающего столбца",noBoundCtrl:"нет связанного элемента",boundSuffix:"связан",zBackShort:"Назад",zFrontShort:"Вперёд",zBack:"На задний план",zBwd:"Назад",zFwd:"Вперёд",zFront:"На передний план",clearConfirm:"Удалить все элементы?",tZ:"Z-порядок обновлён",tCopy:"Код скопирован в буфер обмена",tDownloaded:"Скачано:",itemsLabel:"Items (по одному в строке)",style_none:"Без стиля",style_mavi:"Синий (светлый)",style_yesil:"Зелёный",style_turuncu:"Оранжевый",style_gri:"Серый полосатый",style_koyu:"Тёмный"},
+  ar:{subtitle:"مصمم النماذج",del:"حذف عنصر التحكم",clear:"مسح",preview:"معاينة C#",download:"تنزيل التصميم",toolbox:"صندوق الأدوات",props:"الخصائص",copy:"نسخ",close:"إغلاق",cancel:"إلغاء",langQ:"بأي لغة تريد التنزيل؟",langSub:"سيتم تحويل تصميمك إلى اللغة المختارة.",gen:"الكود المُنشأ",formHint:"لم يتم تحديد عنصر تحكم — تُعرض خصائص النموذج. اسحب عنصر تحكم من اليسار إلى النموذج.",tableStyle:"نمط الجدول",columns:"الأعمدة (العمود الأول id، مقفل)",addCol:"+ إضافة عمود",bound:"العمود المرتبط",notBound:"لا يطابق أي عمود",noBoundCtrl:"لا يوجد عنصر تحكم مرتبط",boundSuffix:"مرتبط",zBackShort:"خلف",zFrontShort:"أمام",zBack:"إلى الخلف",zBwd:"للخلف",zFwd:"للأمام",zFront:"إلى الأمام",clearConfirm:"حذف جميع عناصر التحكم؟",tZ:"تم تحديث ترتيب الطبقات",tCopy:"تم نسخ الكود إلى الحافظة",tDownloaded:"تم التنزيل:",itemsLabel:"العناصر (واحد لكل سطر)",style_none:"بدون نمط",style_mavi:"أزرق (فاتح)",style_yesil:"أخضر",style_turuncu:"برتقالي",style_gri:"رمادي مخطط",style_koyu:"داكن"},
+  zh:{subtitle:"窗体设计器",del:"删除控件",clear:"清空",preview:"预览 C#",download:"下载设计",toolbox:"工具箱",props:"属性",copy:"复制",close:"关闭",cancel:"取消",langQ:"下载为哪种语言？",langSub:"您的设计将转换为所选语言。",gen:"生成的代码",formHint:"未选择控件 — 显示窗体属性。从左侧拖动控件到窗体上。",tableStyle:"表格样式",columns:"列（第一列 id，已锁定）",addCol:"+ 添加列",bound:"绑定列",notBound:"未匹配任何列",noBoundCtrl:"无绑定控件",boundSuffix:"已绑定",zBackShort:"后移",zFrontShort:"前移",zBack:"置于底层",zBwd:"下移一层",zFwd:"上移一层",zFront:"置于顶层",clearConfirm:"删除所有控件？",tZ:"层叠顺序已更新",tCopy:"代码已复制到剪贴板",tDownloaded:"已下载：",itemsLabel:"Items（每行一个）",style_none:"无样式",style_mavi:"蓝色（浅）",style_yesil:"绿色",style_turuncu:"橙色",style_gri:"灰色条纹",style_koyu:"深色"},
+  ja:{subtitle:"フォームデザイナー",del:"コントロールを削除",clear:"クリア",preview:"C# プレビュー",download:"デザインをダウンロード",toolbox:"ツールボックス",props:"プロパティ",copy:"コピー",close:"閉じる",cancel:"キャンセル",langQ:"どの言語でダウンロードしますか？",langSub:"デザインは選択した言語に変換されます。",gen:"生成されたコード",formHint:"コントロール未選択 — フォームのプロパティを表示。左からコントロールをドラッグしてください。",tableStyle:"テーブルスタイル",columns:"列（最初の列は id、ロック）",addCol:"+ 列を追加",bound:"バインド列",notBound:"一致する列がありません",noBoundCtrl:"バインドコントロールなし",boundSuffix:"バインド済み",zBackShort:"背面",zFrontShort:"前面",zBack:"最背面へ",zBwd:"背面へ",zFwd:"前面へ",zFront:"最前面へ",clearConfirm:"すべてのコントロールを削除しますか？",tZ:"Z順序を更新しました",tCopy:"コードをクリップボードにコピーしました",tDownloaded:"ダウンロード済み：",itemsLabel:"Items（1行に1つ）",style_none:"なし",style_mavi:"ブルー（明）",style_yesil:"グリーン",style_turuncu:"オレンジ",style_gri:"グレー縞",style_koyu:"ダーク"},
+};
+let curLang = (function(){ try{ return localStorage.getItem("qp_uilang")||"en"; }catch(e){ return "en"; } })();
+function t(k){ return (I18N[curLang]&&I18N[curLang][k]) || I18N.en[k] || k; }
+function applyLang(lang){
+  curLang=lang;
+  try{ localStorage.setItem("qp_uilang",lang); }catch(e){}
+  document.documentElement.lang=lang;
+  document.documentElement.dir=(lang==="ar")?"rtl":"ltr";
+  const set=(sel,txt)=>{ const el=document.querySelector(sel); if(el) el.textContent=txt; };
+  set(".title span", t("subtitle"));
+  set("#btnDel", t("del"));
+  set("#btnClear", t("clear"));
+  set("#btnPreview", t("preview"));
+  set("#btnDownload", "⬇ "+t("download"));
+  set("#toolbox h3", t("toolbox"));
+  set("#properties h3", t("props"));
+  set("#modal .box header b", t("gen"));
+  set("#btnCopy", t("copy"));
+  set("#btnCloseModal", t("close"));
+  set("#langModal h4", t("langQ"));
+  set("#langModal p", t("langSub"));
+  set("#lmCancel", t("cancel"));
+  const sel=document.getElementById("uiLang"); if(sel) sel.value=lang;
+  renderProps();
+}
+
+/* ============================================================================
+   Durum (model)
+============================================================================ */
+const state = {
+  form:{ name:"Form1", text:"Form1", width:500, height:340, back:null },
+  controls:[],
+  counters:{},
+  selId:null,
+};
+let uid = 0;
+
+const surface  = document.getElementById("formSurface");
+const client   = document.getElementById("formClient");
+const titleTxt = document.getElementById("formTitleText");
+
+/* ============================================================================
+   Araç kutusunu doldur
+============================================================================ */
+const toolList = document.getElementById("toolList");
+TOOLS.forEach(t=>{
+  const d=document.createElement("div");
+  d.className="tool"; d.draggable=true;
+  d.innerHTML='<span class="ic">'+t.icon+'</span>'+t.label;
+  d.addEventListener("dragstart",e=>{ e.dataTransfer.setData("text/type",t.type); });
+  toolList.appendChild(d);
+});
+
+/* ============================================================================
+   Form yüzeyi: bırakma (yeni kontrol oluşturma)
+============================================================================ */
+client.addEventListener("dragover",e=>e.preventDefault());
+client.addEventListener("drop",e=>{
+  e.preventDefault();
+  const type=e.dataTransfer.getData("text/type");
+  if(!type) return;
+  const r=client.getBoundingClientRect();
+  let x=snap(e.clientX-r.left), y=snap(e.clientY-r.top);
+  addControl(type,x,y);
+});
+
+function snap(v){ return Math.round(v/5)*5; }
+function nextName(type){
+  state.counters[type]=(state.counters[type]||0)+1;
+  return type.charAt(0).toLowerCase()+type.slice(1)+state.counters[type];
+}
+
+function addControl(type,x,y){
+  const def=DEFS[type];
+  const c={
+    id:++uid, type:type, name:nextName(type),
+    text:def.text!==undefined?def.text:"",
+    left:Math.max(0,x), top:Math.max(0,y),
+    width:def.w, height:def.h,
+    dock:"None", checked:false, back:null,
+    autoSize: type==="Label",
+    items:def.items?def.items.slice():[],
+    columns:[], gridStyle:"mavi",
+  };
+  if(type==="DataGridView"){
+    // İlk sütun her zaman id (otomatik artan, kilitli). Diğerleri kullanıcı sütunları.
+    c.columns=[{name:"id",width:50}].concat(
+      (def.columns||["Ad","Soyad","Sehir"]).map(n=>({name:n,width:120})));
+  }
+  state.controls.push(c);
+  renderControl(c);
+  select(c.id);
+}
+
+/* ============================================================================
+   Kontrol DOM oluşturma & güncelleme
+============================================================================ */
+function renderControl(c){
+  let el=document.getElementById("ctrl-"+c.id);
+  if(!el){
+    el=document.createElement("div");
+    el.id="ctrl-"+c.id;
+    el.dataset.id=c.id;
+    el.innerHTML='<span class="lbl"></span><span class="rsz"></span>';
+    client.appendChild(el);
+    el.addEventListener("mousedown",onCtrlDown);
+    el.querySelector(".rsz").addEventListener("mousedown",onResizeDown);
+  }
+  el.className="ctrl c-"+c.type.toLowerCase()+(state.selId===c.id?" sel":"");
+  applyGeom(c,el);
+  paintInner(c,el);
+  measureAuto(c);
+}
+
+function applyGeom(c,el){
+  const fw=state.form.width, fh=state.form.height-26;
+  let L=c.left,T=c.top,W=c.width,H=c.height;
+  switch(c.dock){
+    case "Top":    L=0;T=0;W=fw;break;
+    case "Bottom": L=0;T=fh-H;W=fw;break;
+    case "Left":   L=0;T=0;H=fh;break;
+    case "Right":  L=fw-W;T=0;H=fh;break;
+    case "Fill":   L=0;T=0;W=fw;H=fh;break;
+  }
+  el.style.left=L+"px"; el.style.top=T+"px";
+  if(c.type==="Label" && c.autoSize && c.dock==="None"){
+    el.style.width="auto"; el.style.height="auto";
+  } else {
+    el.style.width=W+"px"; el.style.height=H+"px";
+  }
+  el.style.background=c.back||"";
+}
+// AutoSize label'in gerçek boyutunu modele yaz (hizalama/sürükleme için)
+function measureAuto(c){
+  if(c.type==="Label" && c.autoSize && c.dock==="None"){
+    const el=document.getElementById("ctrl-"+c.id);
+    if(el){ c.width=el.offsetWidth; c.height=el.offsetHeight; }
+  }
+}
+
+function paintInner(c,el){
+  const lbl=el.querySelector(".lbl");
+  if(c.type==="DataGridView"){
+    const cols=c.columns.length?c.columns:[{name:"Column1",width:90}];
+    const s=STYLES[c.gridStyle]||STYLES.none;
+    const cw=w=>'flex:0 0 '+w+'px;width:'+w+'px;';
+    let h='<div class="gh" style="background:'+s.head[0]+';color:'+s.head[1]+'">'+
+      cols.map(col=>'<span class="gc" style="'+cw(col.width)+'border-color:'+s.grid+'">'+esc(col.name)+'</span>').join('')+'</div>';
+    for(let r=0;r<3;r++){
+      const bg=(r%2===1)?s.alt:(s.dark?"#2f2f33":"#ffffff"), fg=s.dark?"#eee":"#000";
+      h+='<div class="gr" style="background:'+bg+';color:'+fg+'">'+
+        cols.map(col=>'<span class="gc" style="'+cw(col.width)+'border-color:'+s.grid+'">&nbsp;</span>').join('')+'</div>';
+    }
+    lbl.outerHTML='<span class="lbl" style="display:flex;flex-direction:column;width:100%;height:100%;overflow:hidden">'+h+'</span>';
+    el.classList.add("c-grid");
+  } else if(c.type==="ListBox"){
+    lbl.outerHTML='<span class="lbl" style="display:flex;flex-direction:column;width:100%;height:100%">'+
+      c.items.map(x=>'<div>'+esc(x)+'</div>').join('')+'</span>';
+  } else if(c.type==="ComboBox"){
+    lbl.textContent=c.items.length?c.items[0]:"";
+  } else if(c.type==="GroupBox"){
+    lbl.outerHTML='<span class="lbl gbt">'+esc(c.text)+'</span>';
+  } else if(c.type==="PictureBox"){
+    lbl.textContent="🖼";
+  } else if(c.type==="Panel"){
+    lbl.textContent="";
+  } else {
+    lbl.textContent=c.text;
+  }
+}
+
+function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+
+/* ============================================================================
+   Seçim
+============================================================================ */
+function select(id){
+  state.selId=id;
+  document.querySelectorAll(".ctrl").forEach(e=>e.classList.remove("sel"));
+  if(id){ const el=document.getElementById("ctrl-"+id); if(el) el.classList.add("sel"); }
+  renderProps();
+}
+surface.addEventListener("mousedown",e=>{
+  if(e.target===surface||e.target===client||e.target.id==="formTitleBar"||e.target===titleTxt){
+    select(null);
+  }
+});
+
+/* ============================================================================
+   Sürükleme (taşıma) & yeniden boyutlandırma
+============================================================================ */
+let drag=null;
+function onCtrlDown(e){
+  if(e.target.classList.contains("rsz")) return;
+  const id=+e.currentTarget.dataset.id;
+  select(id);
+  const c=getCtrl(id);
+  if(c.dock!=="None") return; // dock'luysa taşıma yok
+  drag={mode:"move",c:c,sx:e.clientX,sy:e.clientY,ol:c.left,ot:c.top};
+  document.body.style.userSelect="none";
+  e.preventDefault();
+}
+function onResizeDown(e){
+  const id=+e.currentTarget.parentElement.dataset.id;
+  const c=getCtrl(id);
+  drag={mode:"resize",c:c,sx:e.clientX,sy:e.clientY,ow:c.width,oh:c.height};
+  document.body.style.userSelect="none";
+  e.stopPropagation(); e.preventDefault();
+}
+document.addEventListener("mousemove",e=>{
+  if(!drag) return;
+  const c=drag.c;
+  if(drag.mode==="move"){
+    const r=smartSnap(c,drag.ol+(e.clientX-drag.sx),drag.ot+(e.clientY-drag.sy));
+    c.left=r.L; c.top=r.T;
+    drawGuides(r.guides);
+  } else {
+    c.width =Math.max(16,snap(drag.ow+(e.clientX-drag.sx)));
+    c.height=Math.max(14,snap(drag.oh+(e.clientY-drag.sy)));
+  }
+  renderControl(c);
+  if(state.selId===c.id) syncGeomInputs(c);
+});
+document.addEventListener("mouseup",()=>{ drag=null; clearGuides(); document.body.style.userSelect=""; });
+
+/* ---- Akıllı hizalama: kenar/merkez hizaları + kılavuz çizgileri ---- */
+function smartSnap(c,pL,pT){
+  const W=c.width,H=c.height;
+  const fw=state.form.width,fh=state.form.height-26;
+  const TH=6;
+  const xt=[0,fw,Math.round(fw/2)], yt=[0,fh,Math.round(fh/2)];
+  state.controls.forEach(o=>{ if(o.id===c.id) return;
+    xt.push(o.left,o.left+o.width,Math.round(o.left+o.width/2));
+    yt.push(o.top,o.top+o.height,Math.round(o.top+o.height/2));
+  });
+  let L=pL,T=pT,bx=null,by=null;
+  [pL,pL+W,pL+W/2].forEach(v=>xt.forEach(t=>{const d=Math.abs(v-t);if(d<=TH&&(!bx||d<bx.d))bx={d,delta:t-v};}));
+  [pT,pT+H,pT+H/2].forEach(v=>yt.forEach(t=>{const d=Math.abs(v-t);if(d<=TH&&(!by||d<by.d))by={d,delta:t-v};}));
+  L = bx ? Math.round(pL+bx.delta) : snap(pL);
+  T = by ? Math.round(pT+by.delta) : snap(pT);
+  L=Math.max(0,L); T=Math.max(0,T);
+  const seen={}, guides=[];
+  const near=(a,b)=>Math.abs(a-b)<1.0;
+  xt.forEach(t=>{ if((near(t,L)||near(t,L+W)||near(t,L+W/2)) && !seen["v"+t]){seen["v"+t]=1;guides.push({type:"v",pos:t});} });
+  yt.forEach(t=>{ if((near(t,T)||near(t,T+H)||near(t,T+H/2)) && !seen["h"+t]){seen["h"+t]=1;guides.push({type:"h",pos:t});} });
+  return {L,T,guides};
+}
+function drawGuides(guides){
+  clearGuides();
+  const fw=state.form.width,fh=state.form.height-26;
+  guides.forEach(g=>{
+    const d=document.createElement("div");
+    d.className="guide "+g.type; d.dataset.guide="1";
+    if(g.type==="v"){ d.style.left=g.pos+"px"; d.style.top="0px"; d.style.height=fh+"px"; }
+    else { d.style.top=g.pos+"px"; d.style.left="0px"; d.style.width=fw+"px"; }
+    client.appendChild(d);
+  });
+}
+function clearGuides(){ client.querySelectorAll('[data-guide]').forEach(e=>e.remove()); }
+
+function getCtrl(id){ return state.controls.find(c=>c.id===id); }
+
+/* ---- Z-düzeni (öne getir / arkaya gönder) ----
+   state.controls dizi sırası = z-düzeni (son eleman = en önde). */
+function reorder(id,where){
+  const i=state.controls.findIndex(c=>c.id===id);
+  if(i<0) return;
+  const c=state.controls.splice(i,1)[0];
+  const el=document.getElementById("ctrl-"+id);
+  if(where==="front"){ state.controls.push(c); if(el) client.appendChild(el); }
+  else if(where==="back"){ state.controls.unshift(c); if(el) client.insertBefore(el,client.firstChild); }
+  else if(where==="fwd" && i<state.controls.length){
+    const j=Math.min(i+1,state.controls.length); state.controls.splice(j,0,c);
+    if(el && el.nextSibling) client.insertBefore(el.nextSibling,el);
+  }
+  else if(where==="bwd"){
+    const j=Math.max(i-1,0); state.controls.splice(j,0,c);
+    if(el && el.previousSibling) client.insertBefore(el,el.previousSibling);
+  }
+  else { state.controls.splice(i,0,c); }
+}
+
+/* ============================================================================
+   Özellikler paneli
+============================================================================ */
+const propList=document.getElementById("propList");
+
+function field(label,inputHtml){
+  return '<div class="prop"><label>'+label+'</label>'+inputHtml+'</div>';
+}
+function renderProps(){
+  const c=state.selId?getCtrl(state.selId):null;
+  if(!c){ renderFormProps(); return; }
+  const lockSize = (c.type==="Label" && c.autoSize);
+  let h='';
+  h+='<div class="zbar">'+
+     '<button data-z="back" title="'+attr(t("zBack"))+'">⤓ '+esc(t("zBackShort"))+'</button>'+
+     '<button data-z="bwd" title="'+attr(t("zBwd"))+'">▽</button>'+
+     '<button data-z="fwd" title="'+attr(t("zFwd"))+'">△</button>'+
+     '<button data-z="front" title="'+attr(t("zFront"))+'">⤒ '+esc(t("zFrontShort"))+'</button></div>';
+  h+=field("(Name)",'<input type="text" data-k="name" value="'+attr(c.name)+'">');
+  if(["TextBox","ComboBox","CheckBox"].includes(c.type)){
+    const bcol=boundColumnFor(c);
+    h+='<div class="prop bindinfo'+(bcol?" ok":"")+'">'+(bcol
+        ?('● '+esc(t("bound"))+': "'+esc(bcol)+'"')
+        :'○ '+esc(t("notBound")))+'</div>';
+  }
+  if(!["DataGridView","PictureBox","Panel","ListBox","ComboBox"].includes(c.type))
+    h+=field("Text",'<input type="text" data-k="text" value="'+attr(c.text)+'">');
+  if(c.type==="Label")
+    h+='<div class="prop"><label class="inline"><input type="checkbox" data-k="autoSize"'+(c.autoSize?" checked":"")+'> AutoSize</label></div>';
+  h+='<div class="prop"><div class="row">'+
+       '<div><label>Left</label><input type="number" data-k="left" value="'+c.left+'"></div>'+
+       '<div><label>Top</label><input type="number" data-k="top" value="'+c.top+'"></div></div></div>';
+  h+='<div class="prop"><div class="row">'+
+       '<div><label>Width</label><input type="number" data-k="width" value="'+c.width+'"'+(lockSize?" disabled":"")+'></div>'+
+       '<div><label>Height</label><input type="number" data-k="height" value="'+c.height+'"'+(lockSize?" disabled":"")+'></div></div></div>';
+  h+=field("Dock",
+     '<select data-k="dock">'+["None","Top","Bottom","Left","Right","Fill"]
+        .map(d=>'<option'+(c.dock===d?" selected":"")+'>'+d+'</option>').join('')+'</select>');
+  if(["CheckBox","RadioButton"].includes(c.type))
+    h+='<div class="prop"><label class="inline"><input type="checkbox" data-k="checked"'+(c.checked?" checked":"")+'> Checked</label></div>';
+  if(["ComboBox","ListBox"].includes(c.type))
+    h+=field(t("itemsLabel"),'<textarea data-k="items">'+esc(c.items.join("\n"))+'</textarea>');
+  if(c.type==="DataGridView"){
+    h+=field(t("tableStyle"),'<select data-k="gridStyle">'+
+       Object.keys(STYLES).map(k=>'<option value="'+k+'"'+(c.gridStyle===k?" selected":"")+'>'+esc(t("style_"+k))+'</option>').join('')+'</select>');
+    h+=gridColEditorHtml(c);
+  }
+  h+='<div class="prop"><label class="inline"><input type="checkbox" data-k="useBack"'+(c.back?" checked":"")+
+     '> BackColor</label><div class="inline" style="margin-top:6px"><input type="color" data-k="back" value="'+(c.back||"#ffffff")+'"></div></div>';
+  propList.innerHTML=h;
+  bindPropInputs(c);
+}
+function renderFormProps(){
+  const f=state.form;
+  let h='<div class="hint">'+esc(t("formHint"))+'</div>';
+  h+=field("(Name)",'<input type="text" data-fk="name" value="'+attr(f.name)+'">');
+  h+=field("Text",'<input type="text" data-fk="text" value="'+attr(f.text)+'">');
+  h+='<div class="prop"><div class="row">'+
+       '<div><label>Width</label><input type="number" data-fk="width" value="'+f.width+'"></div>'+
+       '<div><label>Height</label><input type="number" data-fk="height" value="'+f.height+'"></div></div></div>';
+  h+='<div class="prop"><label class="inline"><input type="checkbox" data-fk="useBack"'+(f.back?" checked":"")+
+     '> BackColor</label><div class="inline" style="margin-top:6px"><input type="color" data-fk="back" value="'+(f.back||"#f0f0f0")+'"></div></div>';
+  propList.innerHTML=h;
+  bindFormInputs();
+}
+function attr(s){ return String(s).replace(/"/g,"&quot;"); }
+
+function bindPropInputs(c){
+  propList.querySelectorAll("[data-k]").forEach(inp=>{
+    const k=inp.dataset.k;
+    const ev=(inp.tagName==="SELECT"||inp.type==="checkbox"||inp.type==="color")?"change":"input";
+    inp.addEventListener(ev,()=>{
+      if(k==="autoSize"){ c.autoSize=inp.checked; renderControl(c); renderProps(); return; }
+      else if(k==="checked"){ c.checked=inp.checked; }
+      else if(k==="useBack"){ c.back=inp.checked?(propList.querySelector('[data-k=back]').value):null; }
+      else if(k==="back"){ if(propList.querySelector('[data-k=useBack]').checked) c.back=inp.value; }
+      else if(["left","top","width","height"].includes(k)){ c[k]=parseInt(inp.value||"0",10); }
+      else if(k==="items"){ c[k]=inp.value.split("\n").map(s=>s.trim()).filter(s=>s.length); }
+      else { c[k]=inp.value; }
+      renderControl(c);
+    });
+  });
+  propList.querySelectorAll("[data-z]").forEach(b=>{
+    b.addEventListener("click",()=>{ reorder(c.id,b.dataset.z); toast(t("tZ")); });
+  });
+  if(c.type==="DataGridView") bindGridEditor(c);
+}
+
+/* ---- DataGridView sütun editörü (sıra + genişlik + bağlama durumu) ---- */
+function gridColEditorHtml(c){
+  let h='<div class="prop"><label>'+esc(t("columns"))+'</label><div class="coledit">';
+  c.columns.forEach((col,i)=>{
+    if(i===0){
+      h+='<div class="colrow idrow"><span class="cn idc">id</span>'+
+         '<input type="number" class="cw" data-cw="'+i+'" value="'+col.width+'" title="genişlik">'+
+         '<span class="lock" title="otomatik artan birincil anahtar">🔒</span></div>';
+    } else {
+      const b=boundControl(col.name);
+      h+='<div class="colrow">'+
+         '<input type="text" class="cn" data-cn="'+i+'" value="'+attr(col.name)+'" title="sütun adı = kontrol Name">'+
+         '<input type="number" class="cw" data-cw="'+i+'" value="'+col.width+'" title="genişlik">'+
+         '<button class="cbtn" data-cup="'+i+'" title="yukarı taşı">▲</button>'+
+         '<button class="cbtn" data-cdn="'+i+'" title="aşağı taşı">▼</button>'+
+         '<button class="cbtn del" data-cdel="'+i+'" title="sil">✕</button></div>'+
+         '<div class="bindinfo sm'+(b?" ok":"")+'">'+(b?('● '+esc(b.type)+' "'+esc(b.name)+'" '+esc(t("boundSuffix"))):'○ '+esc(t("noBoundCtrl")))+'</div>';
+    }
+  });
+  h+='</div><button class="addcol" data-coladd="1">'+esc(t("addCol"))+'</button></div>';
+  return h;
+}
+function bindGridEditor(c){
+  propList.querySelectorAll('[data-cn]').forEach(inp=>inp.addEventListener('change',()=>{ c.columns[+inp.dataset.cn].name=inp.value.trim()||("Sutun"+inp.dataset.cn); renderControl(c); renderProps(); }));
+  propList.querySelectorAll('[data-cw]').forEach(inp=>inp.addEventListener('input',()=>{ c.columns[+inp.dataset.cw].width=Math.max(20,parseInt(inp.value||"20",10)); renderControl(c); }));
+  propList.querySelectorAll('[data-cup]').forEach(b=>b.addEventListener('click',()=>{ const i=+b.dataset.cup; if(i>1){ const t=c.columns[i]; c.columns[i]=c.columns[i-1]; c.columns[i-1]=t; renderControl(c); renderProps(); } }));
+  propList.querySelectorAll('[data-cdn]').forEach(b=>b.addEventListener('click',()=>{ const i=+b.dataset.cdn; if(i<c.columns.length-1){ const t=c.columns[i]; c.columns[i]=c.columns[i+1]; c.columns[i+1]=t; renderControl(c); renderProps(); } }));
+  propList.querySelectorAll('[data-cdel]').forEach(b=>b.addEventListener('click',()=>{ c.columns.splice(+b.dataset.cdel,1); renderControl(c); renderProps(); }));
+  const add=propList.querySelector('[data-coladd]'); if(add) add.addEventListener('click',()=>{ c.columns.push({name:"Sutun"+c.columns.length,width:100}); renderControl(c); renderProps(); });
+}
+/* Bu kontrolün (Name) bağlandığı grid sütununu döndürür (yoksa null). */
+function boundColumnFor(ctrl){
+  const k=bindKey(ctrl.name);
+  for(const g of state.controls){ if(g.type==="DataGridView"){ for(const col of g.columns){ if(col.name!=="id" && bindKey(col.name)===k) return col.name; } } }
+  return null;
+}
+function bindFormInputs(){
+  propList.querySelectorAll("[data-fk]").forEach(inp=>{
+    const k=inp.dataset.fk;
+    const ev=(inp.type==="checkbox"||inp.type==="color")?"change":"input";
+    inp.addEventListener(ev,()=>{
+      if(k==="useBack"){ state.form.back=inp.checked?(propList.querySelector('[data-fk=back]').value):null; }
+      else if(k==="back"){ if(propList.querySelector('[data-fk=useBack]').checked) state.form.back=inp.value; }
+      else if(k==="width"||k==="height"){ state.form[k]=parseInt(inp.value||"0",10); }
+      else { state.form[k]=inp.value; }
+      applyFormStyle();
+      state.controls.forEach(c=>renderControl(c));
+    });
+  });
+}
+function syncGeomInputs(c){
+  ["left","top","width","height"].forEach(k=>{
+    const inp=propList.querySelector('[data-k='+k+']'); if(inp) inp.value=c[k];
+  });
+}
+
+/* ============================================================================
+   Form stili
+============================================================================ */
+function applyFormStyle(){
+  surface.style.width=state.form.width+"px";
+  surface.style.height=state.form.height+"px";
+  titleTxt.textContent=state.form.text||state.form.name;
+  client.style.background=state.form.back||"";
+}
+
+/* ============================================================================
+   Klavye: Delete
+============================================================================ */
+document.addEventListener("keydown",e=>{
+  if(e.key==="Delete" && state.selId &&
+     !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){
+    deleteSelected();
+  }
+});
+function deleteSelected(){
+  if(!state.selId) return;
+  const el=document.getElementById("ctrl-"+state.selId);
+  if(el) el.remove();
+  state.controls=state.controls.filter(c=>c.id!==state.selId);
+  select(null);
+}
+
+/* ============================================================================
+   C# kod üretimi  (Quick_Program host'u ile uyumlu — C# 5 sözdizimi)
+============================================================================ */
+function ident(s){
+  s=(s||"").replace(/[^A-Za-z0-9_]/g,"");
+  if(!s||/^[0-9]/.test(s)) s="ctrl"+s;
+  return s;
+}
+function csStr(s){
+  return '"'+String(s).replace(/\\/g,"\\\\").replace(/"/g,'\\"')
+                      .replace(/\r/g,"").replace(/\n/g,"\\n")+'"';
+}
+function hexToArgb(hex){
+  const n=parseInt(hex.slice(1),16);
+  return [(n>>16)&255,(n>>8)&255,n&255];
+}
+const FQ={Button:"Button",TextBox:"TextBox",Label:"Label",ComboBox:"ComboBox",
+  CheckBox:"CheckBox",RadioButton:"RadioButton",ListBox:"ListBox",
+  DataGridView:"DataGridView",PictureBox:"PictureBox",Panel:"Panel",GroupBox:"GroupBox"};
+
+/* ---- Veri bağlama yardımcıları (C#/VB/diğer üreticiler ortak) ---- */
+function firstGrid(){ return state.controls.find(c=>c.type==="DataGridView"); }
+function btnAction(c){
+  if(c.type!=="Button") return null;
+  const t=bindKey(c.text).toLowerCase();
+  if(/ekle|kaydet/.test(t)) return "Ekle";
+  if(/guncelle/.test(t)) return "Guncelle";
+  if(/sil/.test(t)) return "Sil";
+  return null;
+}
+// Grid'in id-dışı sütunlarından, Name'i eşleşen kontrolü olanlar: {key, disp, ctrl}
+function gridBindings(g){
+  return g.columns.filter(col=>col.name!=="id")
+    .map(col=>({key:bindKey(col.name), disp:col.name, ctrl:boundControl(col.name)}))
+    .filter(x=>x.ctrl);
+}
+function styleArgb(g){
+  const s=STYLES[g.gridStyle]||STYLES.none;
+  return { head:hexToArgb(s.head[0]), headFg:hexToArgb(s.head[1]), alt:hexToArgb(s.alt), grid:hexToArgb(s.grid) };
+}
+// C#: kontrol değerini okuma / doldurma / temizleme ifadeleri
+function csRead(ctrl){ return ctrl.type==="CheckBox" ? "this."+ident(ctrl.name)+".Checked.ToString()" : "this."+ident(ctrl.name)+".Text"; }
+function csFill(ctrl,key){ return ctrl.type==="CheckBox"
+  ? "this."+ident(ctrl.name)+".Checked = (drv["+csStr(key)+"].ToString() == \"True\");"
+  : "this."+ident(ctrl.name)+".Text = drv["+csStr(key)+"].ToString();"; }
+function csClear(ctrl){ return ctrl.type==="CheckBox" ? "this."+ident(ctrl.name)+".Checked = false;" : "this."+ident(ctrl.name)+".Text = \"\";"; }
+
+function generateCSharp(){
+  const f=state.form;
+  const cls=ident(f.name)||"Form1";
+  const grid=firstGrid(), hasDb=!!grid, binds=grid?gridBindings(grid):[];
+  const gv=grid?("this."+ident(grid.name)):null;
+  const L=[];
+  L.push("// ===========================================================================");
+  L.push("//  Quick_Program Form Tasarimcisi - otomatik uretildi (C# 5).");
+  if(hasDb){
+    L.push("//  Veri baglama: kontrol Name = DataGridView sutun adi. Ilk sutun id (otomatik).");
+    L.push("//  Kalicilik: "+cls+"_data.xml  (DataTable.WriteXml / ReadXml)");
+  }
+  L.push("// ===========================================================================");
+  L.push("using System;");
+  if(hasDb){ L.push("using System.Data;"); L.push("using System.IO;"); }
+  L.push("using System.Drawing;");
+  L.push("using System.Windows.Forms;");
+  L.push("");
+  L.push("public class "+cls+" : Form");
+  L.push("{");
+  state.controls.forEach(c=> L.push("    private System.Windows.Forms."+FQ[c.type]+" "+ident(c.name)+";"));
+  if(hasDb){
+    L.push("    private DataTable _dt;");
+    L.push("    private string _xml;");
+    L.push("    private int _selId = -1;");
+  }
+  L.push("");
+  L.push("    public "+cls+"()");
+  L.push("    {");
+  L.push("        this.Name = "+csStr(f.name)+";");
+  L.push("        this.Text = "+csStr(f.text)+";");
+  L.push("        this.ClientSize = new System.Drawing.Size("+f.width+", "+(f.height-26)+");");
+  L.push("        this.StartPosition = FormStartPosition.CenterScreen;");
+  L.push('        this.Font = new System.Drawing.Font("Segoe UI", 9F);');
+  if(f.back){ const a=hexToArgb(f.back); L.push("        this.BackColor = System.Drawing.Color.FromArgb("+a[0]+", "+a[1]+", "+a[2]+");"); }
+  L.push("");
+  state.controls.forEach(c=>{
+    const v="this."+ident(c.name);
+    L.push("        "+v+" = new System.Windows.Forms."+FQ[c.type]+"();");
+    L.push("        "+v+".Name = "+csStr(c.name)+";");
+    if((!["DataGridView","PictureBox","Panel","ListBox","ComboBox"].includes(c.type) || c.type==="GroupBox") && c.text)
+      L.push("        "+v+".Text = "+csStr(c.text)+";");
+    if(c.type==="Label" && c.autoSize){
+      L.push("        "+v+".AutoSize = true;");
+      L.push("        "+v+".Location = new System.Drawing.Point("+c.left+", "+c.top+");");
+    } else {
+      if(c.type==="Label") L.push("        "+v+".AutoSize = false;");
+      L.push("        "+v+".SetBounds("+c.left+", "+c.top+", "+c.width+", "+c.height+");");
+    }
+    if(c.dock!=="None") L.push("        "+v+".Dock = DockStyle."+c.dock+";");
+    if(c.back){ const a=hexToArgb(c.back); L.push("        "+v+".BackColor = System.Drawing.Color.FromArgb("+a[0]+", "+a[1]+", "+a[2]+");"); }
+    if(c.type==="ComboBox"){
+      L.push("        "+v+".DropDownStyle = ComboBoxStyle.DropDownList;");
+      if(c.items.length) L.push("        "+v+".Items.AddRange(new object[] { "+c.items.map(csStr).join(", ")+" });");
+    }
+    if(c.type==="ListBox" && c.items.length)
+      L.push("        "+v+".Items.AddRange(new object[] { "+c.items.map(csStr).join(", ")+" });");
+    if(["CheckBox","RadioButton"].includes(c.type) && c.checked) L.push("        "+v+".Checked = true;");
+    if(c.type==="DataGridView"){
+      L.push("        "+v+".AllowUserToAddRows = false;");
+      L.push("        "+v+".ReadOnly = true;");
+      L.push("        "+v+".RowHeadersVisible = false;");
+      L.push("        "+v+".SelectionMode = DataGridViewSelectionMode.FullRowSelect;");
+    }
+    if(c.type==="Panel"||c.type==="PictureBox") L.push("        "+v+".BorderStyle = BorderStyle.FixedSingle;");
+    L.push("        this.Controls.Add("+v+");");
+    const act=btnAction(c);
+    if(hasDb && act) L.push("        "+v+".Click += new EventHandler(delegate(object s, EventArgs e) { "+act+"(); });");
+    L.push("");
+  });
+  if(state.controls.length>1){
+    L.push("        // Z-duzeni (onden arkaya)");
+    state.controls.forEach(c=> L.push("        this."+ident(c.name)+".BringToFront();"));
+    L.push("");
+  }
+  if(hasDb) L.push("        InitData();");
+  L.push("    }");
+  L.push("");
+  if(hasDb){
+    L.push("    private void InitData()");
+    L.push("    {");
+    L.push("        _xml = Path.Combine(Application.StartupPath, "+csStr(cls+"_data.xml")+");");
+    L.push('        _dt = new DataTable("Kayitlar");');
+    L.push('        _dt.Columns.Add("id", typeof(int));');
+    grid.columns.filter(col=>col.name!=="id").forEach(col=>
+      L.push("        _dt.Columns.Add("+csStr(bindKey(col.name))+", typeof(string));"));
+    L.push('        _dt.PrimaryKey = new DataColumn[] { _dt.Columns["id"] };');
+    L.push("        if (File.Exists(_xml)) { try { _dt.ReadXml(_xml); } catch { } }");
+    L.push("        "+gv+".AutoGenerateColumns = true;");
+    L.push("        "+gv+".DataSource = _dt;");
+    L.push("        StyleGrid();");
+    L.push("        "+gv+".SelectionChanged += new EventHandler(Grid_Sel);");
+    L.push("    }");
+    L.push("");
+    const st=styleArgb(grid);
+    L.push("    private void StyleGrid()");
+    L.push("    {");
+    L.push("        DataGridView g = "+gv+";");
+    grid.columns.forEach(col=>{
+      const key=col.name==="id"?"id":bindKey(col.name);
+      L.push("        if (g.Columns.Contains("+csStr(key)+")) { g.Columns["+csStr(key)+"].HeaderText = "+csStr(col.name)+"; g.Columns["+csStr(key)+"].Width = "+col.width+"; }");
+    });
+    if(grid.gridStyle!=="none"){
+      L.push("        g.EnableHeadersVisualStyles = false;");
+      L.push("        g.ColumnHeadersDefaultCellStyle.BackColor = Color.FromArgb("+st.head.join(", ")+");");
+      L.push("        g.ColumnHeadersDefaultCellStyle.ForeColor = Color.FromArgb("+st.headFg.join(", ")+");");
+      L.push("        g.AlternatingRowsDefaultCellStyle.BackColor = Color.FromArgb("+st.alt.join(", ")+");");
+      L.push("        g.GridColor = Color.FromArgb("+st.grid.join(", ")+");");
+    }
+    L.push("    }");
+    L.push("");
+    L.push("    private int NextId()");
+    L.push("    {");
+    L.push("        int m = 0;");
+    L.push("        foreach (DataRow r in _dt.Rows)");
+    L.push('            if (r.RowState != DataRowState.Deleted) { int v = Convert.ToInt32(r["id"]); if (v > m) m = v; }');
+    L.push("        return m + 1;");
+    L.push("    }");
+    L.push("    private void Save() { try { _dt.WriteXml(_xml); } catch { } }");
+    L.push("");
+    L.push("    private void Ekle()");
+    L.push("    {");
+    L.push("        DataRow r = _dt.NewRow();");
+    L.push('        r["id"] = NextId();');
+    binds.forEach(b=> L.push("        r["+csStr(b.key)+"] = "+csRead(b.ctrl)+";"));
+    L.push("        _dt.Rows.Add(r);");
+    L.push("        Save();");
+    L.push("        Temizle();");
+    L.push("    }");
+    L.push("    private void Guncelle()");
+    L.push("    {");
+    L.push("        if (_selId < 0) return;");
+    L.push("        DataRow r = _dt.Rows.Find(_selId);");
+    L.push("        if (r == null) return;");
+    binds.forEach(b=> L.push("        r["+csStr(b.key)+"] = "+csRead(b.ctrl)+";"));
+    L.push("        Save();");
+    L.push("    }");
+    L.push("    private void Sil()");
+    L.push("    {");
+    L.push("        if (_selId < 0) return;");
+    L.push("        DataRow r = _dt.Rows.Find(_selId);");
+    L.push("        if (r != null) { r.Delete(); Save(); Temizle(); }");
+    L.push("    }");
+    L.push("    private void Temizle()");
+    L.push("    {");
+    binds.forEach(b=> L.push("        "+csClear(b.ctrl)));
+    L.push("        _selId = -1;");
+    L.push("    }");
+    L.push("    private void Grid_Sel(object sender, EventArgs e)");
+    L.push("    {");
+    L.push("        if ("+gv+".CurrentRow == null) return;");
+    L.push("        DataRowView drv = "+gv+".CurrentRow.DataBoundItem as DataRowView;");
+    L.push("        if (drv == null) return;");
+    L.push('        _selId = Convert.ToInt32(drv["id"]);');
+    binds.forEach(b=> L.push("        "+csFill(b.ctrl, b.key)));
+    L.push("    }");
+    L.push("");
+  }
+  L.push("    [STAThread]");
+  L.push("    public static void Main()");
+  L.push("    {");
+  L.push("        Application.Run(new "+cls+"());");
+  L.push("    }");
+  L.push("}");
+  return L.join("\r\n");
+}
+
+/* ============================================================================
+   Saf-JS ZIP yazıcı (store/sıkıştırmasız) — harici kütüphane yok
+============================================================================ */
+function crc32(bytes){
+  let crc=0xFFFFFFFF;
+  for(let i=0;i<bytes.length;i++){
+    let c=(crc^bytes[i])&0xFF;
+    for(let k=0;k<8;k++) c=(c&1)?(0xEDB88320^(c>>>1)):(c>>>1);
+    crc=(crc>>>8)^c;
+  }
+  return (crc^0xFFFFFFFF)>>>0;
+}
+function makeZip(files){
+  const enc=new TextEncoder();
+  const chunks=[]; let offset=0; const central=[];
+  const u16=n=>[n&255,(n>>>8)&255];
+  const u32=n=>[n&255,(n>>>8)&255,(n>>>16)&255,(n>>>24)&255];
+  const push=a=>{ chunks.push(a); offset+=a.length; };
+  files.forEach(f=>{
+    const name=enc.encode(f.name);
+    const crc=crc32(f.data);
+    const lo=offset;
+    push(Uint8Array.from([].concat(
+      u32(0x04034b50),u16(20),u16(0),u16(0),u16(0),u16(0x21),
+      u32(crc),u32(f.data.length),u32(f.data.length),u16(name.length),u16(0))));
+    push(name); push(f.data);
+    central.push(Uint8Array.from([].concat(
+      u32(0x02014b50),u16(20),u16(20),u16(0),u16(0),u16(0),u16(0x21),
+      u32(crc),u32(f.data.length),u32(f.data.length),
+      u16(name.length),u16(0),u16(0),u16(0),u16(0),u32(0),u32(lo))));
+    central.push(name);
+  });
+  const cdStart=offset;
+  central.forEach(push);
+  const cdSize=offset-cdStart;
+  push(Uint8Array.from([].concat(
+    u32(0x06054b50),u16(0),u16(0),u16(files.length),u16(files.length),
+    u32(cdSize),u32(cdStart),u16(0))));
+  let total=0; chunks.forEach(c=>total+=c.length);
+  const out=new Uint8Array(total); let p=0;
+  chunks.forEach(c=>{ out.set(c,p); p+=c.length; });
+  return out;
+}
+function b64ToBytes(b64){
+  const bin=atob(b64); const a=new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++) a[i]=bin.charCodeAt(i);
+  return a;
+}
+
+/* ============================================================================
+   Diğer dil üreticileri
+============================================================================ */
+function vbStr(s){ return '"'+String(s).replace(/"/g,'""').replace(/[\r\n]+/g," ")+'"'; }
+function pyStr(s){ return '"'+String(s).replace(/\\/g,"\\\\").replace(/"/g,'\\"').replace(/[\r\n]+/g," ")+'"'; }
+function cppStr(s){ return 'L"'+String(s).replace(/\\/g,"\\\\").replace(/"/g,'\\"').replace(/[\r\n]+/g," ")+'"'; }
+
+/* ---- VB.NET (Quick_Program.exe ile çalışır) ---- */
+function generateVB(){
+  const f=state.form, cls=ident(f.name)||"Form1", L=[];
+  const grid=firstGrid(), hasDb=!!grid, binds=grid?gridBindings(grid):[];
+  const gv=grid?("Me."+ident(grid.name)):null;
+  const vRead=ctrl=> ctrl.type==="CheckBox" ? "Me."+ident(ctrl.name)+".Checked.ToString()" : "Me."+ident(ctrl.name)+".Text";
+  const vFill=(ctrl,key)=> ctrl.type==="CheckBox"
+    ? 'Me.'+ident(ctrl.name)+'.Checked = (drv("'+key+'").ToString() = "True")'
+    : 'Me.'+ident(ctrl.name)+'.Text = drv("'+key+'").ToString()';
+  const vClear=ctrl=> ctrl.type==="CheckBox" ? "Me."+ident(ctrl.name)+".Checked = False" : 'Me.'+ident(ctrl.name)+'.Text = ""';
+  L.push("' Quick_Program Form Tasarimcisi - VB.NET (runtime: Quick_Program.exe)");
+  if(hasDb) L.push("' Veri baglama: kontrol Name = sutun adi. Ilk sutun id. Kalicilik: "+cls+"_data.xml");
+  L.push("Imports System");
+  if(hasDb){ L.push("Imports System.Data"); L.push("Imports System.IO"); }
+  L.push("Imports System.Drawing");
+  L.push("Imports System.Windows.Forms");
+  L.push("");
+  L.push("Public Class "+cls);
+  L.push("    Inherits Form");
+  L.push("");
+  state.controls.forEach(c=> L.push("    Private "+ident(c.name)+" As System.Windows.Forms."+FQ[c.type]));
+  if(hasDb){
+    L.push("    Private _dt As DataTable");
+    L.push("    Private _xml As String");
+    L.push("    Private _selId As Integer = -1");
+  }
+  L.push("");
+  L.push("    Public Sub New()");
+  L.push("        Me.Name = "+vbStr(f.name));
+  L.push("        Me.Text = "+vbStr(f.text));
+  L.push("        Me.ClientSize = New System.Drawing.Size("+f.width+", "+(f.height-26)+")");
+  L.push("        Me.StartPosition = FormStartPosition.CenterScreen");
+  L.push('        Me.Font = New System.Drawing.Font("Segoe UI", 9.0F)');
+  if(f.back){ const a=hexToArgb(f.back); L.push("        Me.BackColor = System.Drawing.Color.FromArgb("+a[0]+", "+a[1]+", "+a[2]+")"); }
+  L.push("");
+  state.controls.forEach(c=>{
+    const v="Me."+ident(c.name);
+    L.push("        "+v+" = New System.Windows.Forms."+FQ[c.type]+"()");
+    L.push("        "+v+".Name = "+vbStr(c.name));
+    if((!["DataGridView","PictureBox","Panel","ListBox","ComboBox"].includes(c.type) || c.type==="GroupBox") && c.text)
+      L.push("        "+v+".Text = "+vbStr(c.text));
+    if(c.type==="Label" && c.autoSize){
+      L.push("        "+v+".AutoSize = True");
+      L.push("        "+v+".Location = New System.Drawing.Point("+c.left+", "+c.top+")");
+    } else {
+      if(c.type==="Label") L.push("        "+v+".AutoSize = False");
+      L.push("        "+v+".SetBounds("+c.left+", "+c.top+", "+c.width+", "+c.height+")");
+    }
+    if(c.dock!=="None") L.push("        "+v+".Dock = DockStyle."+c.dock);
+    if(c.back){ const a=hexToArgb(c.back); L.push("        "+v+".BackColor = System.Drawing.Color.FromArgb("+a[0]+", "+a[1]+", "+a[2]+")"); }
+    if(c.type==="ComboBox"){
+      L.push("        "+v+".DropDownStyle = ComboBoxStyle.DropDownList");
+      if(c.items.length) L.push("        "+v+".Items.AddRange(New Object() { "+c.items.map(vbStr).join(", ")+" })");
+    }
+    if(c.type==="ListBox" && c.items.length)
+      L.push("        "+v+".Items.AddRange(New Object() { "+c.items.map(vbStr).join(", ")+" })");
+    if(["CheckBox","RadioButton"].includes(c.type) && c.checked) L.push("        "+v+".Checked = True");
+    if(c.type==="DataGridView"){
+      L.push("        "+v+".AllowUserToAddRows = False");
+      L.push("        "+v+".ReadOnly = True");
+      L.push("        "+v+".RowHeadersVisible = False");
+      L.push("        "+v+".SelectionMode = DataGridViewSelectionMode.FullRowSelect");
+    }
+    if(c.type==="Panel"||c.type==="PictureBox") L.push("        "+v+".BorderStyle = BorderStyle.FixedSingle");
+    L.push("        Me.Controls.Add("+v+")");
+    const act=btnAction(c);
+    if(hasDb && act) L.push("        AddHandler "+v+".Click, AddressOf On"+act);
+    L.push("");
+  });
+  if(state.controls.length>1){
+    L.push("        ' Z-duzeni");
+    state.controls.forEach(c=> L.push("        Me."+ident(c.name)+".BringToFront()"));
+    L.push("");
+  }
+  if(hasDb) L.push("        InitData()");
+  L.push("    End Sub");
+  L.push("");
+  if(hasDb){
+    L.push("    Private Sub InitData()");
+    L.push("        _xml = Path.Combine(Application.StartupPath, "+vbStr(cls+"_data.xml")+")");
+    L.push('        _dt = New DataTable("Kayitlar")');
+    L.push('        _dt.Columns.Add("id", GetType(Integer))');
+    grid.columns.filter(col=>col.name!=="id").forEach(col=>
+      L.push("        _dt.Columns.Add("+vbStr(bindKey(col.name))+", GetType(String))"));
+    L.push('        _dt.PrimaryKey = New DataColumn() { _dt.Columns("id") }');
+    L.push("        If File.Exists(_xml) Then");
+    L.push("            Try");
+    L.push("                _dt.ReadXml(_xml)");
+    L.push("            Catch");
+    L.push("            End Try");
+    L.push("        End If");
+    L.push("        "+gv+".AutoGenerateColumns = True");
+    L.push("        "+gv+".DataSource = _dt");
+    L.push("        StyleGrid()");
+    L.push("        AddHandler "+gv+".SelectionChanged, AddressOf Grid_Sel");
+    L.push("    End Sub");
+    L.push("");
+    const st=styleArgb(grid);
+    L.push("    Private Sub StyleGrid()");
+    L.push("        Dim g As DataGridView = "+gv);
+    grid.columns.forEach(col=>{
+      const key=col.name==="id"?"id":bindKey(col.name);
+      L.push('        If g.Columns.Contains("'+key+'") Then g.Columns("'+key+'").HeaderText = '+vbStr(col.name)+' : g.Columns("'+key+'").Width = '+col.width);
+    });
+    if(grid.gridStyle!=="none"){
+      L.push("        g.EnableHeadersVisualStyles = False");
+      L.push("        g.ColumnHeadersDefaultCellStyle.BackColor = Color.FromArgb("+st.head.join(", ")+")");
+      L.push("        g.ColumnHeadersDefaultCellStyle.ForeColor = Color.FromArgb("+st.headFg.join(", ")+")");
+      L.push("        g.AlternatingRowsDefaultCellStyle.BackColor = Color.FromArgb("+st.alt.join(", ")+")");
+      L.push("        g.GridColor = Color.FromArgb("+st.grid.join(", ")+")");
+    }
+    L.push("    End Sub");
+    L.push("");
+    L.push("    Private Function NextId() As Integer");
+    L.push("        Dim m As Integer = 0");
+    L.push("        For Each r As DataRow In _dt.Rows");
+    L.push("            If r.RowState <> DataRowState.Deleted Then");
+    L.push('                Dim v As Integer = Convert.ToInt32(r("id"))');
+    L.push("                If v > m Then m = v");
+    L.push("            End If");
+    L.push("        Next");
+    L.push("        Return m + 1");
+    L.push("    End Function");
+    L.push("    Private Sub Save()");
+    L.push("        Try");
+    L.push("            _dt.WriteXml(_xml)");
+    L.push("        Catch");
+    L.push("        End Try");
+    L.push("    End Sub");
+    L.push("");
+    L.push("    Private Sub Ekle()");
+    L.push("        Dim r As DataRow = _dt.NewRow()");
+    L.push('        r("id") = NextId()');
+    binds.forEach(b=> L.push('        r("'+b.key+'") = '+vRead(b.ctrl)));
+    L.push("        _dt.Rows.Add(r)");
+    L.push("        Save()");
+    L.push("        Temizle()");
+    L.push("    End Sub");
+    L.push("    Private Sub Guncelle()");
+    L.push("        If _selId < 0 Then Return");
+    L.push("        Dim r As DataRow = _dt.Rows.Find(_selId)");
+    L.push("        If r Is Nothing Then Return");
+    binds.forEach(b=> L.push('        r("'+b.key+'") = '+vRead(b.ctrl)));
+    L.push("        Save()");
+    L.push("    End Sub");
+    L.push("    Private Sub Sil()");
+    L.push("        If _selId < 0 Then Return");
+    L.push("        Dim r As DataRow = _dt.Rows.Find(_selId)");
+    L.push("        If r IsNot Nothing Then");
+    L.push("            r.Delete()");
+    L.push("            Save()");
+    L.push("            Temizle()");
+    L.push("        End If");
+    L.push("    End Sub");
+    L.push("    Private Sub Temizle()");
+    binds.forEach(b=> L.push("        "+vClear(b.ctrl)));
+    L.push("        _selId = -1");
+    L.push("    End Sub");
+    L.push("    Private Sub Grid_Sel(sender As Object, e As EventArgs)");
+    L.push("        If "+gv+".CurrentRow Is Nothing Then Return");
+    L.push("        Dim drv As DataRowView = TryCast("+gv+".CurrentRow.DataBoundItem, DataRowView)");
+    L.push("        If drv Is Nothing Then Return");
+    L.push('        _selId = Convert.ToInt32(drv("id"))');
+    binds.forEach(b=> L.push("        "+vFill(b.ctrl, b.key)));
+    L.push("    End Sub");
+    L.push("    Private Sub OnEkle(sender As Object, e As EventArgs)");
+    L.push("        Ekle()");
+    L.push("    End Sub");
+    L.push("    Private Sub OnGuncelle(sender As Object, e As EventArgs)");
+    L.push("        Guncelle()");
+    L.push("    End Sub");
+    L.push("    Private Sub OnSil(sender As Object, e As EventArgs)");
+    L.push("        Sil()");
+    L.push("    End Sub");
+    L.push("");
+  }
+  L.push("    <STAThread>");
+  L.push("    Public Shared Sub Main()");
+  L.push("        Application.Run(New "+cls+"())");
+  L.push("    End Sub");
+  L.push("End Class");
+  return L.join("\r\n");
+}
+
+/* ---- Python (Tkinter, tek dosya) ---- */
+function generatePython(){
+  const f=state.form, L=[];
+  const grid=firstGrid(), hasDb=!!grid;
+  const gv=grid?ident(grid.name):null;
+  const cols=grid?grid.columns.map(col=>({key:col.name==="id"?"id":bindKey(col.name), disp:col.name, width:col.width})):[];
+  const pyBinds=grid?gridBindings(grid).filter(b=>["TextBox","ComboBox"].includes(b.ctrl.type)):[];
+  const place=(v,c)=> (c.type==="Label"&&c.autoSize)
+    ? v+".place(x="+c.left+", y="+c.top+")"
+    : v+".place(x="+c.left+", y="+c.top+", width="+c.width+", height="+c.height+")";
+  L.push("# -*- coding: utf-8 -*-");
+  L.push("# Quick_Program Form Tasarimcisi - Python (Tkinter)");
+  if(hasDb) L.push("# Veri baglama: kontrol Name = sutun adi. Ilk sutun id. Kalicilik: "+(ident(f.name)||"Form1")+"_data.json");
+  L.push("import tkinter as tk");
+  L.push("from tkinter import ttk");
+  if(hasDb){ L.push("import json, os"); }
+  L.push("");
+  L.push("root = tk.Tk()");
+  L.push("root.title("+pyStr(f.text||f.name)+")");
+  L.push('root.geometry("'+f.width+"x"+(f.height-26)+'")');
+  L.push("root.resizable(True, True)");
+  if(f.back) L.push("root.configure(bg="+pyStr(f.back)+")");
+  L.push("");
+  state.controls.forEach(c=>{
+    const v=ident(c.name);
+    switch(c.type){
+      case "Label": L.push(v+" = tk.Label(root, text="+pyStr(c.text)+")"); break;
+      case "TextBox": L.push(v+" = tk.Entry(root)"); break;
+      case "Button": L.push(v+" = tk.Button(root, text="+pyStr(c.text)+")"); break;
+      case "ComboBox":
+        L.push(v+" = ttk.Combobox(root, values=["+c.items.map(pyStr).join(", ")+'], state="readonly")'); break;
+      case "CheckBox":
+        L.push(v+" = tk.Checkbutton(root, text="+pyStr(c.text)+", anchor=\"w\")");
+        if(c.checked) L.push(v+".select()"); break;
+      case "RadioButton": L.push(v+" = tk.Radiobutton(root, text="+pyStr(c.text)+", anchor=\"w\")"); break;
+      case "ListBox":
+        L.push(v+" = tk.Listbox(root)");
+        c.items.forEach(it=> L.push(v+".insert(tk.END, "+pyStr(it)+")")); break;
+      case "DataGridView": {
+        const ids=cols.map(c2=>pyStr(c2.key));
+        L.push(v+" = ttk.Treeview(root, columns=("+ids.join(", ")+(ids.length===1?",":"")+'), show="headings")');
+        cols.forEach(c2=>{ L.push(v+".heading("+pyStr(c2.key)+", text="+pyStr(c2.disp)+")"); L.push(v+".column("+pyStr(c2.key)+", width="+c2.width+")"); });
+        break; }
+      case "PictureBox": L.push(v+' = tk.Label(root, text="IMG", bg="#d8d8d8", relief="solid", bd=1)'); break;
+      case "Panel": L.push(v+' = tk.Frame(root, relief="solid", bd=1)'); break;
+      case "GroupBox": L.push(v+" = tk.LabelFrame(root, text="+pyStr(c.text)+")"); break;
+    }
+    L.push(place(v,c));
+    if(c.type==="ComboBox" && c.items.length) L.push(v+".current(0)");
+    L.push("");
+  });
+  if(state.controls.length>1) state.controls.forEach(c=> L.push(ident(c.name)+".lift()"));
+  L.push("");
+
+  if(hasDb){
+    const s=STYLES[grid.gridStyle]||STYLES.none;
+    const COLS="["+cols.map(c2=>pyStr(c2.key)).join(", ")+"]";
+    const DATA=pyStr((ident(f.name)||"Form1")+"_data.json");
+    L.push("# --- Veri katmani (JSON dosyasi) ---");
+    L.push("COLS = "+COLS);
+    L.push("DATA_FILE = "+DATA);
+    L.push("rows = []");
+    L.push("sel_id = [None]");
+    L.push("");
+    if(grid.gridStyle!=="none"){
+      L.push("_st = ttk.Style()");
+      L.push("try:");
+      L.push("    _st.configure(\"Treeview.Heading\", background="+pyStr(s.head[0])+", foreground="+pyStr(s.head[1])+")");
+      L.push("except Exception:");
+      L.push("    pass");
+      L.push(gv+".tag_configure(\"alt\", background="+pyStr(s.alt)+")");
+      L.push("");
+    }
+    L.push("def load_rows():");
+    L.push("    global rows");
+    L.push("    if os.path.exists(DATA_FILE):");
+    L.push("        try:");
+    L.push("            with open(DATA_FILE, \"r\", encoding=\"utf-8\") as fp:");
+    L.push("                rows = json.load(fp)");
+    L.push("        except Exception:");
+    L.push("            rows = []");
+    L.push("");
+    L.push("def save_rows():");
+    L.push("    with open(DATA_FILE, \"w\", encoding=\"utf-8\") as fp:");
+    L.push("        json.dump(rows, fp, ensure_ascii=False)");
+    L.push("");
+    L.push("def next_id():");
+    L.push("    return (max(r[\"id\"] for r in rows) + 1) if rows else 1");
+    L.push("");
+    L.push("def refresh():");
+    L.push("    "+gv+".delete(*"+gv+".get_children())");
+    L.push("    for i, r in enumerate(rows):");
+    L.push("        vals = [r.get(c, \"\") for c in COLS]");
+    L.push("        tag = \"alt\" if i % 2 else \"\"");
+    L.push("        "+gv+".insert(\"\", \"end\", values=vals, tags=(tag,))");
+    L.push("");
+    L.push("def get_vals():");
+    L.push("    return {");
+    pyBinds.forEach(b=> L.push("        "+pyStr(b.key)+": "+ident(b.ctrl.name)+".get(),"));
+    L.push("    }");
+    L.push("");
+    L.push("def temizle():");
+    pyBinds.forEach(b=>{
+      if(b.ctrl.type==="ComboBox") L.push("    "+ident(b.ctrl.name)+".set(\"\")");
+      else L.push("    "+ident(b.ctrl.name)+".delete(0, \"end\")");
+    });
+    L.push("    sel_id[0] = None");
+    L.push("");
+    L.push("def ekle():");
+    L.push("    rec = {\"id\": next_id()}");
+    L.push("    rec.update(get_vals())");
+    L.push("    rows.append(rec)");
+    L.push("    save_rows(); refresh(); temizle()");
+    L.push("");
+    L.push("def guncelle():");
+    L.push("    if sel_id[0] is None: return");
+    L.push("    for r in rows:");
+    L.push("        if r[\"id\"] == sel_id[0]:");
+    L.push("            r.update(get_vals()); break");
+    L.push("    save_rows(); refresh()");
+    L.push("");
+    L.push("def sil():");
+    L.push("    global rows");
+    L.push("    if sel_id[0] is None: return");
+    L.push("    rows = [r for r in rows if r[\"id\"] != sel_id[0]]");
+    L.push("    save_rows(); refresh(); temizle()");
+    L.push("");
+    L.push("def on_select(ev):");
+    L.push("    s = "+gv+".selection()");
+    L.push("    if not s: return");
+    L.push("    d = dict(zip(COLS, "+gv+".item(s[0], \"values\")))");
+    L.push("    sel_id[0] = int(d[\"id\"])");
+    pyBinds.forEach(b=>{
+      if(b.ctrl.type==="ComboBox") L.push("    "+ident(b.ctrl.name)+".set(d.get("+pyStr(b.key)+", \"\"))");
+      else { L.push("    "+ident(b.ctrl.name)+".delete(0, \"end\")"); L.push("    "+ident(b.ctrl.name)+".insert(0, d.get("+pyStr(b.key)+", \"\"))"); }
+    });
+    L.push("");
+    L.push(gv+".bind(\"<<TreeviewSelect>>\", on_select)");
+    state.controls.forEach(c=>{
+      const act=btnAction(c);
+      if(act) L.push(ident(c.name)+".config(command="+act.toLowerCase()+")");
+    });
+    L.push("load_rows(); refresh()");
+    L.push("");
+  }
+  L.push("root.mainloop()");
+  return L.join("\n");
+}
+
+/* ---- C++ (Win32 API, tek dosya) ---- */
+function generateCpp(){
+  const f=state.form, L=[];
+  const map={Button:["BUTTON","WS_CHILD|WS_VISIBLE|BS_PUSHBUTTON"],
+    TextBox:["EDIT","WS_CHILD|WS_VISIBLE|WS_BORDER|ES_AUTOHSCROLL"],
+    Label:["STATIC","WS_CHILD|WS_VISIBLE|SS_LEFT"],
+    ComboBox:["COMBOBOX","WS_CHILD|WS_VISIBLE|CBS_DROPDOWNLIST|WS_VSCROLL"],
+    CheckBox:["BUTTON","WS_CHILD|WS_VISIBLE|BS_AUTOCHECKBOX"],
+    RadioButton:["BUTTON","WS_CHILD|WS_VISIBLE|BS_AUTORADIOBUTTON"],
+    ListBox:["LISTBOX","WS_CHILD|WS_VISIBLE|WS_BORDER|WS_VSCROLL|LBS_NOTIFY"],
+    DataGridView:["SysListView32","WS_CHILD|WS_VISIBLE|WS_BORDER|LVS_REPORT"],
+    PictureBox:["STATIC","WS_CHILD|WS_VISIBLE|SS_BLACKFRAME"],
+    Panel:["STATIC","WS_CHILD|WS_VISIBLE|SS_ETCHEDFRAME"],
+    GroupBox:["BUTTON","WS_CHILD|WS_VISIBLE|BS_GROUPBOX"]};
+  L.push("// Quick_Program Form Tasarimcisi - C++ (Win32 API)");
+  L.push("// Derleme (MSVC):  cl /EHsc "+(ident(f.name)||"Form1")+".cpp user32.lib gdi32.lib comctl32.lib");
+  L.push("#include <windows.h>");
+  L.push("#include <commctrl.h>");
+  L.push('#pragma comment(lib, "comctl32.lib")');
+  L.push("");
+  L.push("LRESULT CALLBACK WndProc(HWND, UINT, WPARAM, LPARAM);");
+  L.push("");
+  L.push("int WINAPI WinMain(HINSTANCE hInst, HINSTANCE hPrev, LPSTR lpCmd, int nShow)");
+  L.push("{");
+  L.push("    InitCommonControls();");
+  L.push("    WNDCLASSW wc = {0};");
+  L.push("    wc.lpfnWndProc = WndProc;");
+  L.push("    wc.hInstance = hInst;");
+  L.push('    wc.lpszClassName = L"QPFormClass";');
+  L.push("    wc.hCursor = LoadCursor(NULL, IDC_ARROW);");
+  L.push("    wc.hbrBackground = (HBRUSH)(COLOR_BTNFACE + 1);");
+  L.push("    RegisterClassW(&wc);");
+  L.push("    RECT rc = { 0, 0, "+f.width+", "+(f.height-26)+" };");
+  L.push("    AdjustWindowRect(&rc, WS_OVERLAPPEDWINDOW, FALSE);");
+  L.push('    HWND hwnd = CreateWindowW(L"QPFormClass", '+cppStr(f.text||f.name)+', WS_OVERLAPPEDWINDOW,');
+  L.push("        CW_USEDEFAULT, CW_USEDEFAULT, rc.right - rc.left, rc.bottom - rc.top,");
+  L.push("        NULL, NULL, hInst, NULL);");
+  L.push("    ShowWindow(hwnd, nShow);");
+  L.push("    UpdateWindow(hwnd);");
+  L.push("    MSG msg;");
+  L.push("    while (GetMessage(&msg, NULL, 0, 0)) { TranslateMessage(&msg); DispatchMessage(&msg); }");
+  L.push("    return 0;");
+  L.push("}");
+  L.push("");
+  L.push("LRESULT CALLBACK WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)");
+  L.push("{");
+  L.push("    switch (msg) {");
+  L.push("    case WM_CREATE: {");
+  L.push("        HINSTANCE h = ((LPCREATESTRUCT)lp)->hInstance;");
+  L.push("        HFONT hFont = (HFONT)GetStockObject(DEFAULT_GUI_FONT);");
+  let id=1001;
+  state.controls.forEach(c=>{
+    const v="hc_"+ident(c.name), m=map[c.type];
+    const isCombo=c.type==="ComboBox";
+    const ch=isCombo?Math.max(c.height,160):c.height;
+    L.push("        HWND "+v+" = CreateWindowExW(0, L\""+m[0]+"\", "+cppStr(c.text||"")+", "+m[1]+",");
+    L.push("            "+c.left+", "+c.top+", "+c.width+", "+ch+", hwnd, (HMENU)"+(id++)+", h, NULL);");
+    L.push("        SendMessageW("+v+", WM_SETFONT, (WPARAM)hFont, TRUE);");
+    if((c.type==="ComboBox"||c.type==="ListBox") && c.items.length){
+      const msgName=c.type==="ComboBox"?"CB_ADDSTRING":"LB_ADDSTRING";
+      c.items.forEach(it=> L.push("        SendMessageW("+v+", "+msgName+", 0, (LPARAM)"+cppStr(it)+");"));
+    }
+    if(["CheckBox","RadioButton"].includes(c.type) && c.checked)
+      L.push("        SendMessageW("+v+", BM_SETCHECK, BST_CHECKED, 0);");
+    if(c.type==="DataGridView"){
+      (c.columns.length?c.columns:[{name:"Column1",width:90}]).forEach((col,i)=>{
+        L.push("        { LVCOLUMNW col = {0}; col.mask = LVCF_TEXT | LVCF_WIDTH; col.cx = "+col.width+"; col.pszText = (LPWSTR)"+cppStr(col.name)+"; SendMessageW("+v+", LVM_INSERTCOLUMNW, "+i+", (LPARAM)&col); }");
+      });
+    }
+    L.push("");
+  });
+  L.push("        break; }");
+  L.push("    case WM_DESTROY: PostQuitMessage(0); return 0;");
+  L.push("    }");
+  L.push("    return DefWindowProcW(hwnd, msg, wp, lp);");
+  L.push("}");
+  return L.join("\r\n");
+}
+
+/* ---- HTML5 (tek dosya, kayıtlar localStorage'da) ---- */
+function generateHTML5(){
+  const f=state.form, cw=f.width, ch=f.height-26;
+  const storeKey="qp_"+(ident(f.name)||"Form1");
+  let gridCtrl=null, body="";
+  state.controls.forEach(c=>{
+    const auto=(c.type==="Label"&&c.autoSize);
+    const pos="left:"+c.left+"px;top:"+c.top+"px;"+(auto?"":"width:"+c.width+"px;height:"+c.height+"px;");
+    const bg=c.back?("background:"+c.back+";"):"";
+    const st=' style="'+pos+bg+'"', idA=' id="'+ident(c.name)+'"';
+    switch(c.type){
+      case "Label": body+='<div class="ct lbl"'+st+idA+'>'+esc(c.text)+'</div>'; break;
+      case "TextBox": body+='<input class="ct" type="text"'+st+idA+'>'; break;
+      case "Button": body+='<button class="ct"'+st+idA+'>'+esc(c.text)+'</button>'; break;
+      case "ComboBox": body+='<select class="ct"'+st+idA+'>'+c.items.map(o=>'<option>'+esc(o)+'</option>').join('')+'</select>'; break;
+      case "CheckBox": body+='<label class="ct chk"'+st+'><input type="checkbox"'+(c.checked?' checked':'')+idA+'> '+esc(c.text)+'</label>'; break;
+      case "RadioButton": body+='<label class="ct chk"'+st+'><input type="radio" name="'+storeKey+'_rb"'+(c.checked?' checked':'')+idA+'> '+esc(c.text)+'</label>'; break;
+      case "ListBox": body+='<select class="ct" multiple'+st+idA+'>'+c.items.map(o=>'<option>'+esc(o)+'</option>').join('')+'</select>'; break;
+      case "DataGridView": {
+        const cols=c.columns.length?c.columns:[{name:"id",width:50}];
+        if(!gridCtrl) gridCtrl=c;
+        const colg='<colgroup>'+cols.map(col=>'<col style="width:'+col.width+'px">').join('')+'</colgroup>';
+        const head='<thead><tr>'+cols.map(col=>'<th>'+esc(col.name)+'</th>').join('')+'</tr></thead>';
+        body+='<div class="ct grid"'+st+'><table id="'+ident(c.name)+'">'+colg+head+'<tbody></tbody></table></div>'; break; }
+      case "PictureBox": body+='<div class="ct pic"'+st+idA+'>&#128247;</div>'; break;
+      case "Panel": body+='<div class="ct panel"'+st+idA+'></div>'; break;
+      case "GroupBox": body+='<fieldset class="ct grp"'+st+idA+'><legend>'+esc(c.text)+'</legend></fieldset>'; break;
+    }
+  });
+
+  const s = gridCtrl ? (STYLES[gridCtrl.gridStyle]||STYLES.none) : STYLES.none;
+  const headBg=s.head[0], headFg=s.head[1], altBg=s.alt, gline=s.grid;
+  const cellFg=s.dark?"#e8e8e8":"#000", bodyBg=s.dark?"#2f2f33":"#fff";
+
+  let script="";
+  if(gridCtrl){
+    const COLS=JSON.stringify(gridCtrl.columns.map(col=>col.name==="id"?"id":bindKey(col.name)));
+    const binds=gridBindings(gridCtrl);
+    const BIND="{"+binds.map(b=>JSON.stringify(b.key)+":"+JSON.stringify(ident(b.ctrl.name))).join(",")+"}";
+    let wire="";
+    state.controls.forEach(c=>{ const a=btnAction(c); if(a) wire+='  W('+JSON.stringify(ident(c.name))+","+a.toLowerCase()+");\n"; });
+    script=
+'<script>\n'+
+'(function(){\n'+
+'  var KEY='+JSON.stringify(storeKey)+';\n'+
+'  var COLS='+COLS+';\n'+
+'  var BIND='+BIND+';            // sutunAnahtari -> kontrol id (Name eslesmesi)\n'+
+'  var grid=document.getElementById('+JSON.stringify(ident(gridCtrl.name))+');\n'+
+'  var selId=null;\n'+
+'  function load(){ try{ return JSON.parse(localStorage.getItem(KEY)||"[]"); }catch(e){ return []; } }\n'+
+'  function save(r){ localStorage.setItem(KEY, JSON.stringify(r)); }\n'+
+'  function nextId(r){ var m=0; r.forEach(function(x){ if(x.id>m) m=x.id; }); return m+1; }\n'+
+'  function el(id){ return document.getElementById(id); }\n'+
+'  function getVals(){ var o={}; for(var k in BIND){ var e=el(BIND[k]); if(!e) continue; o[k]=(e.type==="checkbox")?(e.checked?"True":"False"):e.value; } return o; }\n'+
+'  function fill(rec){ selId=rec.id; for(var k in BIND){ var e=el(BIND[k]); if(!e) continue; if(e.type==="checkbox") e.checked=(rec[k]==="True"||rec[k]===true); else e.value=(rec[k]!=null?rec[k]:""); } }\n'+
+'  function clearIn(){ selId=null; for(var k in BIND){ var e=el(BIND[k]); if(!e) continue; if(e.type==="checkbox") e.checked=false; else e.value=""; } }\n'+
+'  function render(){ var tb=grid.tBodies[0]; tb.innerHTML="";\n'+
+'    load().forEach(function(rec){ var tr=document.createElement("tr");\n'+
+'      COLS.forEach(function(k){ var td=document.createElement("td"); td.textContent=(rec[k]!=null?rec[k]:""); tr.appendChild(td); });\n'+
+'      tr.title="Tikla: duzenle  /  Cift tikla: sil";\n'+
+'      tr.onclick=function(){ fill(rec); }; tr.ondblclick=function(){ del(rec.id); };\n'+
+'      tb.appendChild(tr); }); }\n'+
+'  function ekle(){ var r=load(); var rec=getVals(); rec.id=nextId(r); r.push(rec); save(r); render(); clearIn(); }\n'+
+'  function guncelle(){ if(selId==null) return; var r=load(); for(var i=0;i<r.length;i++){ if(r[i].id===selId){ var v=getVals(); for(var k in v) r[i][k]=v[k]; } } save(r); render(); }\n'+
+'  function del(id){ save(load().filter(function(x){ return x.id!==id; })); render(); clearIn(); }\n'+
+'  function sil(){ if(selId!=null) del(selId); }\n'+
+'  function W(id,fn){ var b=el(id); if(b) b.addEventListener("click", fn); }\n'+
+wire+
+'  render();\n'+
+'})();\n'+
+'<\/script>';
+  }
+  return '<!DOCTYPE html>\n<html lang="tr">\n<head>\n<meta charset="UTF-8">\n<title>'+esc(f.text||f.name)+'</title>\n'+
+'<style>\n'+
+'  body{margin:0;background:#777;font-family:"Segoe UI",sans-serif;}\n'+
+'  #form{position:relative;width:'+cw+'px;height:'+ch+'px;margin:30px auto;\n'+
+'    background:'+(f.back||"#f0f0f0")+';border:1px solid #555;box-shadow:0 6px 24px rgba(0,0,0,.4);}\n'+
+'  #titlebar{height:26px;background:linear-gradient(#4a6fa5,#3a5a8c);color:#fff;\n'+
+'    display:flex;align-items:center;padding:0 8px;font-size:13px;}\n'+
+'  #client{position:absolute;left:0;right:0;top:26px;bottom:0;}\n'+
+'  .ct{position:absolute;font-size:13px;font-family:inherit;box-sizing:border-box;}\n'+
+'  .lbl{color:#000;}\n'+
+'  input.ct,select.ct{border:1px solid #7a7a7a;padding:2px 4px;}\n'+
+'  button.ct{background:#e1e1e1;border:1px solid #707070;border-radius:3px;cursor:pointer;}\n'+
+'  .chk{color:#000;display:flex;align-items:center;gap:4px;}\n'+
+'  .pic{background:#d8d8d8;border:1px solid #7a7a7a;display:flex;align-items:center;justify-content:center;font-size:22px;}\n'+
+'  .panel{background:rgba(255,255,255,.4);border:1px solid #8a8a8a;}\n'+
+'  .grp{border:1px solid #8a8a8a;border-radius:3px;color:#000;}\n'+
+'  .grid{overflow:auto;background:'+bodyBg+';border:1px solid #7a7a7a;}\n'+
+'  .grid table{width:100%;border-collapse:collapse;font-size:12px;color:'+cellFg+';table-layout:fixed;}\n'+
+'  .grid th,.grid td{border:1px solid '+gline+';padding:3px 6px;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}\n'+
+'  .grid th{background:'+headBg+';color:'+headFg+';position:sticky;top:0;}\n'+
+'  .grid tbody tr:nth-child(even){background:'+altBg+';}\n'+
+'  .grid tbody tr:hover{background:#cfe3ff;color:#000;cursor:pointer;}\n'+
+'</style>\n</head>\n<body>\n'+
+'  <div id="form"><div id="titlebar">'+esc(f.text||f.name)+'</div><div id="client">\n'+
+body+'\n  </div></div>\n'+script+'\n</body>\n</html>';
+}
+
+/* ============================================================================
+   İndirme yönlendiricisi
+============================================================================ */
+function utf8Bytes(str, bom){
+  const body=new TextEncoder().encode(str);
+  if(!bom) return body;
+  const out=new Uint8Array(body.length+3);
+  out.set([0xEF,0xBB,0xBF],0); out.set(body,3); return out;
+}
+function triggerDownload(name, bytes, mime){
+  const blob=new Blob([bytes],{type:mime});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");
+  a.href=url; a.download=name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1500);
+}
+function downloadZipWith(code, innerName){
+  if(EXE_B64.indexOf("__EXE")===0){
+    toast("HATA: exe gömülmemiş. Designer.html'i build adımıyla üretin.",true); return;
+  }
+  const zip=makeZip([
+    {name:"Quick_Program.exe", data:b64ToBytes(EXE_B64)},
+    {name:innerName,           data:utf8Bytes(code,true)},
+  ]);
+  triggerDownload((ident(state.form.name)||"Quick_Program")+"_paket.zip", zip, "application/zip");
+  toast(t("tDownloaded")+" "+innerName+" + Quick_Program.exe");
+}
+function doDownload(lang){
+  langModal.style.display="none";
+  const base=ident(state.form.name)||"Form1";
+  if(lang==="cs")        downloadZipWith(generateCSharp(), "program.cs");
+  else if(lang==="vb")   downloadZipWith(generateVB(), "program.vb");
+  else if(lang==="cpp"){ triggerDownload(base+".cpp", utf8Bytes(generateCpp(),true), "text/plain"); toast(t("tDownloaded")+" "+base+".cpp (Win32)"); }
+  else if(lang==="py"){  triggerDownload(base+".py", utf8Bytes(generatePython(),false), "text/x-python"); toast(t("tDownloaded")+" "+base+".py (Tkinter)"); }
+  else if(lang==="html"){ triggerDownload(base+".html", utf8Bytes(generateHTML5(),false), "text/html"); toast(t("tDownloaded")+" "+base+".html (localStorage)"); }
+}
+
+/* ============================================================================
+   C# söz dizimi vurgulayıcı (kod editörü renklendirme)
+============================================================================ */
+function highlightCSharp(code){
+  const kw=new Set(("using public private protected internal static void class struct "+
+    "new this base return if else for foreach while do switch case break continue "+
+    "true false null var int string bool double float object byte char long short "+
+    "decimal namespace partial readonly const override virtual abstract sealed try "+
+    "catch finally throw out ref params get set value enum interface as is in typeof "+
+    "default").split(" "));
+  const esc=s=>s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+  const re=/(\/\/[^\n]*)|(@?"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|(\b\d[\w.]*)|([A-Za-z_]\w*)/g;
+  let out="",i=0,m;
+  while((m=re.exec(code))){
+    out+=esc(code.slice(i,m.index));
+    if(m[1]) out+='<span class="t-com">'+esc(m[1])+'</span>';
+    else if(m[2]) out+='<span class="t-str">'+esc(m[2])+'</span>';
+    else if(m[3]) out+='<span class="t-num">'+esc(m[3])+'</span>';
+    else {
+      const w=m[4], dotted=code[m.index-1]===".";
+      if(kw.has(w)) out+='<span class="t-kw">'+w+'</span>';
+      else if(dotted) out+='<span class="t-mem">'+w+'</span>';
+      else if(/^[A-Z]/.test(w)) out+='<span class="t-type">'+w+'</span>';
+      else out+=esc(w);
+    }
+    i=re.lastIndex;
+  }
+  out+=esc(code.slice(i));
+  return out;
+}
+
+/* ============================================================================
+   Düğmeler / modal / bildirim
+============================================================================ */
+const modal=document.getElementById("modal");
+const langModal=document.getElementById("langModal");
+document.getElementById("btnDownload").onclick=()=>{ langModal.style.display="flex"; };
+document.querySelectorAll("#langModal [data-lang]").forEach(b=>{
+  b.addEventListener("click",()=>doDownload(b.dataset.lang));
+});
+document.getElementById("lmCancel").onclick=()=>{ langModal.style.display="none"; };
+langModal.addEventListener("click",e=>{ if(e.target===langModal) langModal.style.display="none"; });
+document.getElementById("uiLang").addEventListener("change",e=>applyLang(e.target.value));
+document.getElementById("btnDel").onclick=deleteSelected;
+document.getElementById("btnClear").onclick=()=>{
+  if(!state.controls.length || confirm(t("clearConfirm"))){
+    state.controls.slice().forEach(c=>{const e=document.getElementById("ctrl-"+c.id);if(e)e.remove();});
+    state.controls=[]; state.counters={}; select(null);
+  }
+};
+document.getElementById("btnPreview").onclick=()=>{
+  document.getElementById("codeOut").innerHTML=highlightCSharp(generateCSharp());
+  modal.style.display="flex";
+};
+document.getElementById("btnCloseModal").onclick=()=>modal.style.display="none";
+modal.addEventListener("click",e=>{ if(e.target===modal) modal.style.display="none"; });
+document.getElementById("btnCopy").onclick=()=>{
+  navigator.clipboard.writeText(generateCSharp()).then(()=>toast(t("tCopy")));
+};
+
+let toastT;
+function toast(msg,err){
+  const s=document.getElementById("status");
+  s.textContent=msg; s.style.background=err?"#a1260d":"var(--accent)";
+  s.classList.add("show"); clearTimeout(toastT);
+  toastT=setTimeout(()=>s.classList.remove("show"),2600);
+}
+
+/* ============================================================================
+   Başlangıç: örnek tasarım
+============================================================================ */
+applyFormStyle();
+state.form.text="Kişi Kayıt"; state.form.name="KisiForm";
+state.form.width=520; state.form.height=330;
+function seed(type,x,y,setup){ addControl(type,x,y); const c=state.controls[state.controls.length-1]; if(setup) setup(c); return c; }
+seed("Label",15,16,c=>c.text="Ad:");
+seed("TextBox",55,13,c=>{ c.name="Ad"; c.width=130; });
+seed("Label",200,16,c=>c.text="Şehir:");
+seed("ComboBox",250,13,c=>{ c.name="Sehir"; c.width=130; c.items=["Istanbul","Ankara","Izmir","Bursa","Antalya"]; });
+seed("Button",395,12,c=>{ c.text="Ekle"; c.width=100; });
+seed("Button",395,44,c=>{ c.text="Sil"; c.width=100; });
+seed("DataGridView",15,80,c=>{ c.width=490; c.height=215;
+  c.columns=[{name:"id",width:50},{name:"Ad",width:200},{name:"Sehir",width:230}]; });
+state.controls.forEach(renderControl);
+applyFormStyle(); titleTxt.textContent=state.form.text;
+select(null);
+applyLang(curLang);
+</script>
+</body>
+</html>
