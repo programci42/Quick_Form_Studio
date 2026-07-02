@@ -157,6 +157,45 @@
   .bindinfo.ok{color:#5bb06a;}
   .bindinfo.sm{padding-left:6px;margin:0 0 4px;}
   div.prop.bindinfo{padding:6px 12px;border-bottom:1px solid #2a2a2c;}
+
+  /* Form sekmeleri */
+  #formTabs{display:flex;gap:4px;align-items:center;margin-bottom:14px;flex-wrap:wrap;}
+  .ftab{display:flex;align-items:center;gap:6px;background:var(--panel2);color:var(--text);
+    border:1px solid var(--border);border-top:2px solid transparent;border-radius:5px 5px 0 0;
+    padding:6px 10px;cursor:pointer;font-size:12px;}
+  .ftab.active{background:#1e1e1e;border-top-color:var(--accent);color:#fff;}
+  .ftab .x{opacity:.6;font-size:13px;padding:0 2px;border-radius:3px;}
+  .ftab .x:hover{opacity:1;background:#a1260d;color:#fff;}
+  #addTab{background:var(--panel2);color:var(--text);border:1px dashed var(--border);
+    border-radius:5px;padding:6px 11px;cursor:pointer;font-size:13px;}
+  #addTab:hover{border-color:var(--accent);}
+
+  /* Olay (event) modalı */
+  #evtModal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;
+    align-items:center;justify-content:center;z-index:56;}
+  #evtModal .ebox{width:min(760px,94vw);height:82vh;background:var(--panel);
+    border:1px solid var(--border);border-radius:8px;display:flex;flex-direction:column;
+    box-shadow:0 20px 60px rgba(0,0,0,.6);}
+  #evtModal header{display:flex;align-items:center;gap:10px;padding:10px 14px;
+    border-bottom:1px solid var(--border);}
+  #evtModal header b{font-size:14px;} #evtModal header .sp{margin-left:auto;}
+  #evtModal .ehint{color:var(--muted);font-size:11px;padding:2px 14px 0;}
+  #evtBar{display:flex;flex-wrap:wrap;gap:6px;padding:10px 14px;border-bottom:1px solid var(--border);}
+  #evtBar select{background:#1e1e1e;color:var(--text);border:1px solid var(--border);
+    border-radius:4px;padding:6px 8px;font-size:12px;}
+  .snip{background:var(--panel2);color:var(--text);border:1px solid var(--border);
+    border-radius:4px;padding:5px 9px;cursor:pointer;font-size:11.5px;}
+  .snip:hover{background:#3e3e42;border-color:var(--accent);}
+  #evtCode{flex:1;margin:0;border:0;outline:none;resize:none;background:#1e1e1e;color:#dcdcaa;
+    font-family:Consolas,monospace;font-size:12.5px;line-height:1.5;padding:12px 14px;tab-size:4;}
+  #evtModal footer{display:flex;gap:8px;justify-content:flex-end;padding:10px 14px;
+    border-top:1px solid var(--border);}
+  .evtList{padding:2px 14px 8px;font-size:11px;color:var(--muted);}
+  .evtList b{color:#5bb06a;}
+
+  /* DB özellikleri */
+  .dbwrap{border-top:1px solid #2a2a2c;margin-top:4px;}
+  .dbwrap .prop{border-bottom:1px solid #262628;}
   #status{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);
     background:var(--accent);color:#fff;padding:10px 18px;border-radius:6px;
     box-shadow:0 6px 20px rgba(0,0,0,.4);opacity:0;transition:opacity .25s;
@@ -178,7 +217,7 @@
   .lgrid button:hover{background:#3e3e42;border-color:var(--accent);}
   .lgrid button b{font-size:14px;}
   .lgrid button small{color:var(--muted);font-size:11px;line-height:1.3;}
-  .lgrid button[data-lang=html]{grid-column:1 / -1;}
+  .lgrid button[data-lang=html],.lgrid button[data-lang=wso]{grid-column:1 / -1;}
   #lmCancel{margin-top:16px;width:100%;background:transparent;color:var(--muted);
     border:1px solid var(--border);border-radius:6px;padding:8px;cursor:pointer;}
   #lmCancel:hover{background:var(--panel2);color:var(--text);}
@@ -214,6 +253,7 @@
 
     <!-- ORTA: Form yüzeyi -->
     <div id="center">
+      <div id="formTabs"></div>
       <div id="formHost">
         <div id="formSurface">
           <div id="formTitleBar"><span id="formTitleText">Form1</span><span class="dots">— □ ✕</span></div>
@@ -249,8 +289,29 @@
       <button data-lang="cpp"><b>C++</b><small>Win32 API · tek .cpp dosyası</small></button>
       <button data-lang="py"><b>Python</b><small>Tkinter · tek .py dosyası</small></button>
       <button data-lang="html"><b>HTML5</b><small>Tek .html dosyası · kayıtlar localStorage'da saklanır</small></button>
+      <button data-lang="wso"><b>WSO VBScript</b><small>Scripting.WindowSystemObject · tek .vbs dosyası</small></button>
     </div>
     <button id="lmCancel">Vazgeç</button>
+  </div>
+</div>
+<div id="evtModal">
+  <div class="ebox">
+    <header>
+      <b id="evtTitle">Olay Kodu</b>
+      <span class="sp"></span>
+      <button class="tb" id="evtClose">Kapat</button>
+    </header>
+    <div class="ehint" id="evtHint"></div>
+    <div id="evtBar">
+      <select id="evtSelect"></select>
+      <span style="width:8px"></span>
+    </div>
+    <div class="evtList" id="evtList"></div>
+    <textarea id="evtCode" spellcheck="false" placeholder="// C# kodu..."></textarea>
+    <footer>
+      <button class="tb" id="evtClear2">Bu olayı temizle</button>
+      <button class="tb primary" id="evtSave">Kaydet</button>
+    </footer>
   </div>
 </div>
 <div id="status"></div>
@@ -296,9 +357,9 @@ function bindKey(s){
   return String(s||"").replace(/[şŞıİöÖğĞüÜçÇ]/g,m=>map[m]).replace(/[^A-Za-z0-9_]/g,"");
 }
 /* Bir grid sütununa bağlı kontrolü bulur (TextBox/ComboBox/CheckBox, Name eşleşmesi). */
-function boundControl(colName){
-  const k=bindKey(colName);
-  return state.controls.find(c=>["TextBox","ComboBox","CheckBox"].includes(c.type) && bindKey(c.name)===k);
+function boundControl(colName,frm){
+  const k=bindKey(colName), list=(frm?frm.controls:state.controls);
+  return list.find(c=>["TextBox","ComboBox","CheckBox"].includes(c.type) && bindKey(c.name)===k);
 }
 
 /* ============================================================================
@@ -316,6 +377,26 @@ const I18N = {
   zh:{subtitle:"窗体设计器",del:"删除控件",clear:"清空",preview:"预览 C#",download:"下载设计",toolbox:"工具箱",props:"属性",copy:"复制",close:"关闭",cancel:"取消",langQ:"下载为哪种语言？",langSub:"您的设计将转换为所选语言。",gen:"生成的代码",formHint:"未选择控件 — 显示窗体属性。从左侧拖动控件到窗体上。",tableStyle:"表格样式",columns:"列（第一列 id，已锁定）",addCol:"+ 添加列",bound:"绑定列",notBound:"未匹配任何列",noBoundCtrl:"无绑定控件",boundSuffix:"已绑定",zBackShort:"后移",zFrontShort:"前移",zBack:"置于底层",zBwd:"下移一层",zFwd:"上移一层",zFront:"置于顶层",clearConfirm:"删除所有控件？",tZ:"层叠顺序已更新",tCopy:"代码已复制到剪贴板",tDownloaded:"已下载：",itemsLabel:"Items（每行一个）",style_none:"无样式",style_mavi:"蓝色（浅）",style_yesil:"绿色",style_turuncu:"橙色",style_gri:"灰色条纹",style_koyu:"深色"},
   ja:{subtitle:"フォームデザイナー",del:"コントロールを削除",clear:"クリア",preview:"C# プレビュー",download:"デザインをダウンロード",toolbox:"ツールボックス",props:"プロパティ",copy:"コピー",close:"閉じる",cancel:"キャンセル",langQ:"どの言語でダウンロードしますか？",langSub:"デザインは選択した言語に変換されます。",gen:"生成されたコード",formHint:"コントロール未選択 — フォームのプロパティを表示。左からコントロールをドラッグしてください。",tableStyle:"テーブルスタイル",columns:"列（最初の列は id、ロック）",addCol:"+ 列を追加",bound:"バインド列",notBound:"一致する列がありません",noBoundCtrl:"バインドコントロールなし",boundSuffix:"バインド済み",zBackShort:"背面",zFrontShort:"前面",zBack:"最背面へ",zBwd:"背面へ",zFwd:"前面へ",zFront:"最前面へ",clearConfirm:"すべてのコントロールを削除しますか？",tZ:"Z順序を更新しました",tCopy:"コードをクリップボードにコピーしました",tDownloaded:"ダウンロード済み：",itemsLabel:"Items（1行に1つ）",style_none:"なし",style_mavi:"ブルー（明）",style_yesil:"グリーン",style_turuncu:"オレンジ",style_gri:"グレー縞",style_koyu:"ダーク"},
 };
+Object.assign(I18N.tr, {
+  newForm:"Yeni form",tFormAdded:"Yeni form eklendi",renameForm:"Form adı:",deleteForm:"Bu form silinsin mi?",
+  noEvents:"Bu kontrolün olayı yok",evtHint:"Bir olay seçin ve C# kodunu yazın. Aşağıdaki düğmeler hazır kod ekler.",
+  evtDefined:"Tanımlı olaylar:",evtNone:"Henüz olay kodu yok.",evtSaved:"Olay kodu kaydedildi",
+  snipClose:"Pencereyi kapat",snipSave:"Veritabanına kaydet",snipUpdate:"Kaydı güncelle",snipDelete:"Seçili kaydı sil",
+  snipClear:"Alanları temizle",snipMsg:"Mesaj göster",snipConfirm:"Onay sor",snipOpen:"Formu aç:",
+  dbSection:"Veritabanı",dbType:"Tür",dbPath:"Dosya yolu",dbServer:"Sunucu",dbName:"Veritabanı adı",
+  dbUser:"Kullanıcı",dbPass:"Parola",dbHintXml:"Dosya yoksa otomatik oluşturulur.",
+  dbHintSql:"Veritabanı ve tablo yoksa otomatik oluşturulur.",evtEdit:"Olaylar / Kod (çift tık)"
+});
+Object.assign(I18N.en, {
+  newForm:"New form",tFormAdded:"New form added",renameForm:"Form name:",deleteForm:"Delete this form?",
+  noEvents:"This control has no events",evtHint:"Pick an event and write C# code. The buttons below insert ready-made code.",
+  evtDefined:"Defined events:",evtNone:"No event code yet.",evtSaved:"Event code saved",
+  snipClose:"Close window",snipSave:"Save to database",snipUpdate:"Update record",snipDelete:"Delete selected record",
+  snipClear:"Clear fields",snipMsg:"Show message",snipConfirm:"Confirm dialog",snipOpen:"Open form:",
+  dbSection:"Database",dbType:"Type",dbPath:"File path",dbServer:"Server",dbName:"Database name",
+  dbUser:"User",dbPass:"Password",dbHintXml:"The file is auto-created if missing.",
+  dbHintSql:"The database and table are auto-created if missing.",evtEdit:"Events / Code (double-click)"
+});
 let curLang = (function(){ try{ return localStorage.getItem("qp_uilang")||"en"; }catch(e){ return "en"; } })();
 function t(k){ return (I18N[curLang]&&I18N[curLang][k]) || I18N.en[k] || k; }
 function applyLang(lang){
@@ -344,11 +425,20 @@ function applyLang(lang){
 /* ============================================================================
    Durum (model)
 ============================================================================ */
+function makeForm(name){
+  return { name:name, text:name, width:500, height:340, back:null,
+    db:{ type:"xml", path:"", server:"", database:"", user:"", pass:"" },
+    controls:[], counters:{} };
+}
 const state = {
-  form:{ name:"Form1", text:"Form1", width:500, height:340, back:null },
-  controls:[],
-  counters:{},
+  forms:[ makeForm("Form1") ],
+  active:0,
   selId:null,
+  get form(){ return this.forms[this.active]; },
+  get controls(){ return this.forms[this.active].controls; },
+  set controls(v){ this.forms[this.active].controls = v; },
+  get counters(){ return this.forms[this.active].counters; },
+  set counters(v){ this.forms[this.active].counters = v; },
 };
 let uid = 0;
 
@@ -398,6 +488,7 @@ function addControl(type,x,y){
     autoSize: type==="Label",
     items:def.items?def.items.slice():[],
     columns:[], gridStyle:"mavi",
+    events:{},
   };
   if(type==="DataGridView"){
     // İlk sütun her zaman id (otomatik artan, kilitli). Diğerleri kullanıcı sütunları.
@@ -421,6 +512,7 @@ function renderControl(c){
     el.innerHTML='<span class="lbl"></span><span class="rsz"></span>';
     client.appendChild(el);
     el.addEventListener("mousedown",onCtrlDown);
+    el.addEventListener("dblclick",e=>{ e.stopPropagation(); openEvent(+el.dataset.id); });
     el.querySelector(".rsz").addEventListener("mousedown",onResizeDown);
   }
   el.className="ctrl c-"+c.type.toLowerCase()+(state.selId===c.id?" sel":"");
@@ -615,6 +707,10 @@ function renderProps(){
      '<button data-z="bwd" title="'+attr(t("zBwd"))+'">▽</button>'+
      '<button data-z="fwd" title="'+attr(t("zFwd"))+'">△</button>'+
      '<button data-z="front" title="'+attr(t("zFront"))+'">⤒ '+esc(t("zFrontShort"))+'</button></div>';
+  if((EVENTS[c.type]||[]).length){
+    const nEv=Object.keys(c.events||{}).filter(k=>c.events[k]&&c.events[k].trim()).length;
+    h+='<div class="prop"><button class="snip" style="width:100%" data-evtopen="1">✎ '+esc(t("evtEdit"))+(nEv?' ('+nEv+')':'')+'</button></div>';
+  }
   h+=field("(Name)",'<input type="text" data-k="name" value="'+attr(c.name)+'">');
   if(["TextBox","ComboBox","CheckBox"].includes(c.type)){
     const bcol=boundColumnFor(c);
@@ -659,6 +755,23 @@ function renderFormProps(){
        '<div><label>Height</label><input type="number" data-fk="height" value="'+f.height+'"></div></div></div>';
   h+='<div class="prop"><label class="inline"><input type="checkbox" data-fk="useBack"'+(f.back?" checked":"")+
      '> BackColor</label><div class="inline" style="margin-top:6px"><input type="color" data-fk="back" value="'+(f.back||"#f0f0f0")+'"></div></div>';
+  // ---- Veritabanı bağlantısı ----
+  const db=f.db||(f.db={type:"xml",path:"",server:"",database:"",user:"",pass:""});
+  h+='<div class="dbwrap"><div class="prop" style="opacity:.85"><label>💾 '+esc(t("dbSection"))+'</label></div>';
+  h+=field(t("dbType"),'<select data-db="type">'+
+     [["xml","XML ("+t("dbPath")+")"],["sqlserver","SQL Server"]]
+       .map(o=>'<option value="'+o[0]+'"'+(db.type===o[0]?" selected":"")+'>'+esc(o[1])+'</option>').join('')+'</select>');
+  if(db.type==="sqlserver"){
+    h+=field(t("dbServer"),'<input type="text" data-db="server" placeholder=".\\SQLEXPRESS" value="'+attr(db.server)+'">');
+    h+=field(t("dbName"),'<input type="text" data-db="database" placeholder="'+attr(ident(f.name)||"Db")+'" value="'+attr(db.database)+'">');
+    h+=field(t("dbUser"),'<input type="text" data-db="user" placeholder="('+t("dbHintSql")+')" value="'+attr(db.user)+'">');
+    h+=field(t("dbPass"),'<input type="text" data-db="pass" value="'+attr(db.pass)+'">');
+    h+='<div class="prop bindinfo ok">'+esc(t("dbHintSql"))+'</div>';
+  } else {
+    h+=field(t("dbPath"),'<input type="text" data-db="path" placeholder="'+attr((ident(f.name)||"Form")+"_data.xml")+'" value="'+attr(db.path)+'">');
+    h+='<div class="prop bindinfo ok">'+esc(t("dbHintXml"))+'</div>';
+  }
+  h+='</div>';
   propList.innerHTML=h;
   bindFormInputs();
 }
@@ -682,6 +795,7 @@ function bindPropInputs(c){
   propList.querySelectorAll("[data-z]").forEach(b=>{
     b.addEventListener("click",()=>{ reorder(c.id,b.dataset.z); toast(t("tZ")); });
   });
+  const eo=propList.querySelector("[data-evtopen]"); if(eo) eo.addEventListener("click",()=>openEvent(c.id));
   if(c.type==="DataGridView") bindGridEditor(c);
 }
 
@@ -729,10 +843,16 @@ function bindFormInputs(){
       if(k==="useBack"){ state.form.back=inp.checked?(propList.querySelector('[data-fk=back]').value):null; }
       else if(k==="back"){ if(propList.querySelector('[data-fk=useBack]').checked) state.form.back=inp.value; }
       else if(k==="width"||k==="height"){ state.form[k]=parseInt(inp.value||"0",10); }
+      else if(k==="name"){ state.form.name=inp.value; renderTabs(); }
       else { state.form[k]=inp.value; }
       applyFormStyle();
       state.controls.forEach(c=>renderControl(c));
     });
+  });
+  propList.querySelectorAll("[data-db]").forEach(inp=>{
+    const k=inp.dataset.db;
+    const ev=(inp.tagName==="SELECT")?"change":"input";
+    inp.addEventListener(ev,()=>{ state.form.db[k]=inp.value; if(k==="type") renderProps(); });
   });
 }
 function syncGeomInputs(c){
@@ -789,19 +909,23 @@ const FQ={Button:"Button",TextBox:"TextBox",Label:"Label",ComboBox:"ComboBox",
   DataGridView:"DataGridView",PictureBox:"PictureBox",Panel:"Panel",GroupBox:"GroupBox"};
 
 /* ---- Veri bağlama yardımcıları (C#/VB/diğer üreticiler ortak) ---- */
-function firstGrid(){ return state.controls.find(c=>c.type==="DataGridView"); }
+function firstGrid(frm){ return (frm?frm.controls:state.controls).find(c=>c.type==="DataGridView"); }
 function btnAction(c){
   if(c.type!=="Button") return null;
   const t=bindKey(c.text).toLowerCase();
-  if(/ekle|kaydet/.test(t)) return "Ekle";
-  if(/guncelle/.test(t)) return "Guncelle";
-  if(/sil/.test(t)) return "Sil";
+  if(/ekle|kaydet|insert|save|add/.test(t)) return "insert";
+  if(/guncelle|update|edit/.test(t)) return "update";
+  if(/sil|delete|remove/.test(t)) return "delete";
   return null;
 }
+// Kanonik aksiyon -> dile özgü fonksiyon adı
+const ACT_CS={insert:"Insert",update:"Update",delete:"Delete"};   // C# / VB
+const ACT_PY={insert:"insert",update:"update",delete:"delete"};   // Python
+const ACT_JS={insert:"insert",update:"update",delete:"removeSel"};// HTML5 (delete JS anahtar kelimesi)
 // Grid'in id-dışı sütunlarından, Name'i eşleşen kontrolü olanlar: {key, disp, ctrl}
-function gridBindings(g){
+function gridBindings(g,frm){
   return g.columns.filter(col=>col.name!=="id")
-    .map(col=>({key:bindKey(col.name), disp:col.name, ctrl:boundControl(col.name)}))
+    .map(col=>({key:bindKey(col.name), disp:col.name, ctrl:boundControl(col.name,frm)}))
     .filter(x=>x.ctrl);
 }
 function styleArgb(g){
@@ -815,43 +939,59 @@ function csFill(ctrl,key){ return ctrl.type==="CheckBox"
   : "this."+ident(ctrl.name)+".Text = drv["+csStr(key)+"].ToString();"; }
 function csClear(ctrl){ return ctrl.type==="CheckBox" ? "this."+ident(ctrl.name)+".Checked = false;" : "this."+ident(ctrl.name)+".Text = \"\";"; }
 
-function generateCSharp(){
-  const f=state.form;
+// Olay bağlama satırları + olay metodları (kullanıcının çift-tıkla yazdığı kod)
+function csWireEvents(c){
+  const out=[];
+  Object.keys(c.events||{}).forEach(ev=>{
+    const code=c.events[ev]; if(!code||!code.trim()) return;
+    const sig=EVTSIG[ev]||["EventHandler","EventArgs"];
+    out.push("        this."+ident(c.name)+"."+ev+" += new "+sig[0]+"(this."+ident(c.name)+"_"+ev+");");
+  });
+  return out;
+}
+function csEventMethods(c){
+  const out=[];
+  Object.keys(c.events||{}).forEach(ev=>{
+    const code=c.events[ev]; if(!code||!code.trim()) return;
+    const sig=EVTSIG[ev]||["EventHandler","EventArgs"];
+    out.push("    private void "+ident(c.name)+"_"+ev+"(object sender, "+sig[1]+" e)");
+    out.push("    {");
+    code.replace(/\r/g,"").split("\n").forEach(ln=> out.push("        "+ln));
+    out.push("    }");
+  });
+  return out;
+}
+
+// Tek bir formu C# sınıfı olarak üretir (isFirst=true ise Main içerir)
+function csFormClass(f, isFirst){
   const cls=ident(f.name)||"Form1";
-  const grid=firstGrid(), hasDb=!!grid, binds=grid?gridBindings(grid):[];
+  const grid=firstGrid(f), hasDb=!!grid, binds=grid?gridBindings(grid,f):[];
   const gv=grid?("this."+ident(grid.name)):null;
+  const db=f.db||{type:"xml"}, sql=hasDb && db.type==="sqlserver";
+  const server=(db.server&&db.server.trim())?db.server.trim():".\\SQLEXPRESS";
+  const dbname=(db.database&&db.database.trim())?db.database.trim():cls;
+  const auth=(db.user&&db.user.trim())?("User ID="+db.user.trim()+";Password="+(db.pass||"")):"Integrated Security=True";
   const L=[];
-  L.push("// ===========================================================================");
-  L.push("//  Quick_Program Form Tasarimcisi - otomatik uretildi (C# 5).");
-  if(hasDb){
-    L.push("//  Veri baglama: kontrol Name = DataGridView sutun adi. Ilk sutun id (otomatik).");
-    L.push("//  Kalicilik: "+cls+"_data.xml  (DataTable.WriteXml / ReadXml)");
-  }
-  L.push("// ===========================================================================");
-  L.push("using System;");
-  if(hasDb){ L.push("using System.Data;"); L.push("using System.IO;"); }
-  L.push("using System.Drawing;");
-  L.push("using System.Windows.Forms;");
-  L.push("");
   L.push("public class "+cls+" : Form");
   L.push("{");
-  state.controls.forEach(c=> L.push("    private System.Windows.Forms."+FQ[c.type]+" "+ident(c.name)+";"));
+  f.controls.forEach(c=> L.push("    private System.Windows.Forms."+FQ[c.type]+" "+ident(c.name)+";"));
   if(hasDb){
     L.push("    private DataTable _dt;");
-    L.push("    private string _xml;");
     L.push("    private int _selId = -1;");
+    if(sql) L.push("    private System.Data.SqlClient.SqlDataAdapter _adapter;");
+    else L.push("    private string _xml;");
   }
   L.push("");
   L.push("    public "+cls+"()");
   L.push("    {");
   L.push("        this.Name = "+csStr(f.name)+";");
-  L.push("        this.Text = "+csStr(f.text)+";");
+  L.push("        this.Text = "+csStr(f.text||f.name)+";");
   L.push("        this.ClientSize = new System.Drawing.Size("+f.width+", "+(f.height-26)+");");
   L.push("        this.StartPosition = FormStartPosition.CenterScreen;");
   L.push('        this.Font = new System.Drawing.Font("Segoe UI", 9F);');
   if(f.back){ const a=hexToArgb(f.back); L.push("        this.BackColor = System.Drawing.Color.FromArgb("+a[0]+", "+a[1]+", "+a[2]+");"); }
   L.push("");
-  state.controls.forEach(c=>{
+  f.controls.forEach(c=>{
     const v="this."+ident(c.name);
     L.push("        "+v+" = new System.Windows.Forms."+FQ[c.type]+"();");
     L.push("        "+v+".Name = "+csStr(c.name)+";");
@@ -882,33 +1022,62 @@ function generateCSharp(){
     if(c.type==="Panel"||c.type==="PictureBox") L.push("        "+v+".BorderStyle = BorderStyle.FixedSingle;");
     L.push("        this.Controls.Add("+v+");");
     const act=btnAction(c);
-    if(hasDb && act) L.push("        "+v+".Click += new EventHandler(delegate(object s, EventArgs e) { "+act+"(); });");
+    if(hasDb && act && !(c.events&&c.events.Click&&c.events.Click.trim()))
+      L.push("        "+v+".Click += new EventHandler(delegate(object s, EventArgs e) { "+ACT_CS[act]+"(); });");
+    csWireEvents(c).forEach(ln=>L.push(ln));
     L.push("");
   });
-  if(state.controls.length>1){
+  if(f.controls.length>1){
     L.push("        // Z-duzeni (onden arkaya)");
-    state.controls.forEach(c=> L.push("        this."+ident(c.name)+".BringToFront();"));
+    f.controls.forEach(c=> L.push("        this."+ident(c.name)+".BringToFront();"));
     L.push("");
   }
   if(hasDb) L.push("        InitData();");
   L.push("    }");
   L.push("");
   if(hasDb){
+    // --- InitData ---
     L.push("    private void InitData()");
     L.push("    {");
-    L.push("        _xml = Path.Combine(Application.StartupPath, "+csStr(cls+"_data.xml")+");");
     L.push('        _dt = new DataTable("Kayitlar");');
-    L.push('        _dt.Columns.Add("id", typeof(int));');
-    grid.columns.filter(col=>col.name!=="id").forEach(col=>
-      L.push("        _dt.Columns.Add("+csStr(bindKey(col.name))+", typeof(string));"));
-    L.push('        _dt.PrimaryKey = new DataColumn[] { _dt.Columns["id"] };');
-    L.push("        if (File.Exists(_xml)) { try { _dt.ReadXml(_xml); } catch { } }");
+    if(sql){
+      L.push("        EnsureDatabase();");
+      L.push("        _adapter = new System.Data.SqlClient.SqlDataAdapter(\"SELECT * FROM Kayitlar\", ConnStr());");
+      L.push("        new System.Data.SqlClient.SqlCommandBuilder(_adapter);");
+      L.push("        _adapter.Fill(_dt);");
+      L.push('        if (_dt.Columns.Contains("id")) _dt.PrimaryKey = new DataColumn[] { _dt.Columns["id"] };');
+    } else {
+      if(db.path&&db.path.trim()) L.push("        _xml = "+csStr(db.path.trim())+";");
+      else L.push("        _xml = Path.Combine(Application.StartupPath, "+csStr(cls+"_data.xml")+");");
+      L.push('        _dt.Columns.Add("id", typeof(int));');
+      grid.columns.filter(col=>col.name!=="id").forEach(col=>
+        L.push("        _dt.Columns.Add("+csStr(bindKey(col.name))+", typeof(string));"));
+      L.push('        _dt.PrimaryKey = new DataColumn[] { _dt.Columns["id"] };');
+      L.push("        if (File.Exists(_xml)) { try { _dt.ReadXml(_xml); } catch { } }");
+    }
     L.push("        "+gv+".AutoGenerateColumns = true;");
     L.push("        "+gv+".DataSource = _dt;");
     L.push("        StyleGrid();");
     L.push("        "+gv+".SelectionChanged += new EventHandler(Grid_Sel);");
     L.push("    }");
     L.push("");
+    if(sql){
+      const colDefs=["id INT PRIMARY KEY"].concat(grid.columns.filter(c=>c.name!=="id").map(c=>bindKey(c.name)+" NVARCHAR(255)")).join(", ");
+      L.push("    private string ConnStr() { return "+csStr("Data Source="+server+";Initial Catalog="+dbname+";"+auth)+"; }");
+      L.push("    private string MasterStr() { return "+csStr("Data Source="+server+";Initial Catalog=master;"+auth)+"; }");
+      L.push("    private void EnsureDatabase()");
+      L.push("    {");
+      L.push("        using (System.Data.SqlClient.SqlConnection cn = new System.Data.SqlClient.SqlConnection(MasterStr()))");
+      L.push("        { cn.Open(); new System.Data.SqlClient.SqlCommand("+csStr("IF DB_ID('"+dbname+"') IS NULL CREATE DATABASE ["+dbname+"]")+", cn).ExecuteNonQuery(); }");
+      L.push("        using (System.Data.SqlClient.SqlConnection cn = new System.Data.SqlClient.SqlConnection(ConnStr()))");
+      L.push("        { cn.Open(); new System.Data.SqlClient.SqlCommand("+csStr("IF OBJECT_ID('Kayitlar','U') IS NULL CREATE TABLE Kayitlar ("+colDefs+")")+", cn).ExecuteNonQuery(); }");
+      L.push("    }");
+      L.push("    private void Save() { try { _adapter.Update(_dt); } catch (Exception ex) { MessageBox.Show(ex.Message); } }");
+    } else {
+      L.push("    private void Save() { try { _dt.WriteXml(_xml); } catch { } }");
+    }
+    L.push("");
+    // --- StyleGrid ---
     const st=styleArgb(grid);
     L.push("    private void StyleGrid()");
     L.push("    {");
@@ -926,6 +1095,7 @@ function generateCSharp(){
     }
     L.push("    }");
     L.push("");
+    // --- CRUD ---
     L.push("    private int NextId()");
     L.push("    {");
     L.push("        int m = 0;");
@@ -933,18 +1103,17 @@ function generateCSharp(){
     L.push('            if (r.RowState != DataRowState.Deleted) { int v = Convert.ToInt32(r["id"]); if (v > m) m = v; }');
     L.push("        return m + 1;");
     L.push("    }");
-    L.push("    private void Save() { try { _dt.WriteXml(_xml); } catch { } }");
     L.push("");
-    L.push("    private void Ekle()");
+    L.push("    private void Insert()");
     L.push("    {");
     L.push("        DataRow r = _dt.NewRow();");
     L.push('        r["id"] = NextId();');
     binds.forEach(b=> L.push("        r["+csStr(b.key)+"] = "+csRead(b.ctrl)+";"));
     L.push("        _dt.Rows.Add(r);");
     L.push("        Save();");
-    L.push("        Temizle();");
+    L.push("        Clear();");
     L.push("    }");
-    L.push("    private void Guncelle()");
+    L.push("    private new void Update()  // Control.Update() gizlenir");
     L.push("    {");
     L.push("        if (_selId < 0) return;");
     L.push("        DataRow r = _dt.Rows.Find(_selId);");
@@ -952,13 +1121,13 @@ function generateCSharp(){
     binds.forEach(b=> L.push("        r["+csStr(b.key)+"] = "+csRead(b.ctrl)+";"));
     L.push("        Save();");
     L.push("    }");
-    L.push("    private void Sil()");
+    L.push("    private void Delete()");
     L.push("    {");
     L.push("        if (_selId < 0) return;");
     L.push("        DataRow r = _dt.Rows.Find(_selId);");
-    L.push("        if (r != null) { r.Delete(); Save(); Temizle(); }");
+    L.push("        if (r != null) { r.Delete(); Save(); Clear(); }");
     L.push("    }");
-    L.push("    private void Temizle()");
+    L.push("    private void Clear()");
     L.push("    {");
     binds.forEach(b=> L.push("        "+csClear(b.ctrl)));
     L.push("        _selId = -1;");
@@ -973,13 +1142,38 @@ function generateCSharp(){
     L.push("    }");
     L.push("");
   }
-  L.push("    [STAThread]");
-  L.push("    public static void Main()");
-  L.push("    {");
-  L.push("        Application.Run(new "+cls+"());");
-  L.push("    }");
+  // --- kullanıcının olay metodları ---
+  f.controls.forEach(c=>{ const m=csEventMethods(c); if(m.length){ m.forEach(ln=>L.push(ln)); L.push(""); } });
+  if(isFirst){
+    L.push("    [STAThread]");
+    L.push("    public static void Main()");
+    L.push("    {");
+    L.push("        Application.EnableVisualStyles();");
+    L.push("        Application.Run(new "+cls+"());");
+    L.push("    }");
+  }
   L.push("}");
-  return L.join("\r\n");
+  return L;
+}
+
+function generateCSharp(){
+  const forms=state.forms;
+  const anyGrid=forms.some(f=>firstGrid(f));
+  const anySql=forms.some(f=>{ const g=firstGrid(f); return g && f.db && f.db.type==="sqlserver"; });
+  const L=[];
+  L.push("// ===========================================================================");
+  L.push("//  Quick Form Studio - otomatik uretildi (C# 5).");
+  if(anyGrid) L.push("//  Veri baglama: kontrol Name = grid sutun adi. Ilk sutun id (otomatik).");
+  if(forms.length>1) L.push("//  "+forms.length+" form. Baslangic formu: "+(ident(forms[0].name)||"Form1")+".");
+  L.push("// ===========================================================================");
+  L.push("using System;");
+  if(anyGrid){ L.push("using System.Data;"); L.push("using System.IO;"); }
+  if(anySql) L.push("using System.Data.SqlClient;");
+  L.push("using System.Drawing;");
+  L.push("using System.Windows.Forms;");
+  L.push("");
+  forms.forEach((f,i)=>{ csFormClass(f, i===0).forEach(ln=>L.push(ln)); L.push(""); });
+  return L.join("\r\n").replace(/\s+$/,"")+"\r\n";
 }
 
 /* ============================================================================
@@ -1104,7 +1298,7 @@ function generateVB(){
     if(c.type==="Panel"||c.type==="PictureBox") L.push("        "+v+".BorderStyle = BorderStyle.FixedSingle");
     L.push("        Me.Controls.Add("+v+")");
     const act=btnAction(c);
-    if(hasDb && act) L.push("        AddHandler "+v+".Click, AddressOf On"+act);
+    if(hasDb && act) L.push("        AddHandler "+v+".Click, AddressOf On"+ACT_CS[act]);
     L.push("");
   });
   if(state.controls.length>1){
@@ -1168,31 +1362,31 @@ function generateVB(){
     L.push("        End Try");
     L.push("    End Sub");
     L.push("");
-    L.push("    Private Sub Ekle()");
+    L.push("    Private Sub Insert()");
     L.push("        Dim r As DataRow = _dt.NewRow()");
     L.push('        r("id") = NextId()');
     binds.forEach(b=> L.push('        r("'+b.key+'") = '+vRead(b.ctrl)));
     L.push("        _dt.Rows.Add(r)");
     L.push("        Save()");
-    L.push("        Temizle()");
+    L.push("        Clear()");
     L.push("    End Sub");
-    L.push("    Private Sub Guncelle()");
+    L.push("    Private Shadows Sub Update()");
     L.push("        If _selId < 0 Then Return");
     L.push("        Dim r As DataRow = _dt.Rows.Find(_selId)");
     L.push("        If r Is Nothing Then Return");
     binds.forEach(b=> L.push('        r("'+b.key+'") = '+vRead(b.ctrl)));
     L.push("        Save()");
     L.push("    End Sub");
-    L.push("    Private Sub Sil()");
+    L.push("    Private Sub Delete()");
     L.push("        If _selId < 0 Then Return");
     L.push("        Dim r As DataRow = _dt.Rows.Find(_selId)");
     L.push("        If r IsNot Nothing Then");
     L.push("            r.Delete()");
     L.push("            Save()");
-    L.push("            Temizle()");
+    L.push("            Clear()");
     L.push("        End If");
     L.push("    End Sub");
-    L.push("    Private Sub Temizle()");
+    L.push("    Private Sub Clear()");
     binds.forEach(b=> L.push("        "+vClear(b.ctrl)));
     L.push("        _selId = -1");
     L.push("    End Sub");
@@ -1203,14 +1397,14 @@ function generateVB(){
     L.push('        _selId = Convert.ToInt32(drv("id"))');
     binds.forEach(b=> L.push("        "+vFill(b.ctrl, b.key)));
     L.push("    End Sub");
-    L.push("    Private Sub OnEkle(sender As Object, e As EventArgs)");
-    L.push("        Ekle()");
+    L.push("    Private Sub OnInsert(sender As Object, e As EventArgs)");
+    L.push("        Insert()");
     L.push("    End Sub");
-    L.push("    Private Sub OnGuncelle(sender As Object, e As EventArgs)");
-    L.push("        Guncelle()");
+    L.push("    Private Sub OnUpdate(sender As Object, e As EventArgs)");
+    L.push("        Update()");
     L.push("    End Sub");
-    L.push("    Private Sub OnSil(sender As Object, e As EventArgs)");
-    L.push("        Sil()");
+    L.push("    Private Sub OnDelete(sender As Object, e As EventArgs)");
+    L.push("        Delete()");
     L.push("    End Sub");
     L.push("");
   }
@@ -1323,31 +1517,31 @@ function generatePython(){
     pyBinds.forEach(b=> L.push("        "+pyStr(b.key)+": "+ident(b.ctrl.name)+".get(),"));
     L.push("    }");
     L.push("");
-    L.push("def temizle():");
+    L.push("def clear():");
     pyBinds.forEach(b=>{
       if(b.ctrl.type==="ComboBox") L.push("    "+ident(b.ctrl.name)+".set(\"\")");
       else L.push("    "+ident(b.ctrl.name)+".delete(0, \"end\")");
     });
     L.push("    sel_id[0] = None");
     L.push("");
-    L.push("def ekle():");
+    L.push("def insert():");
     L.push("    rec = {\"id\": next_id()}");
     L.push("    rec.update(get_vals())");
     L.push("    rows.append(rec)");
-    L.push("    save_rows(); refresh(); temizle()");
+    L.push("    save_rows(); refresh(); clear()");
     L.push("");
-    L.push("def guncelle():");
+    L.push("def update():");
     L.push("    if sel_id[0] is None: return");
     L.push("    for r in rows:");
     L.push("        if r[\"id\"] == sel_id[0]:");
     L.push("            r.update(get_vals()); break");
     L.push("    save_rows(); refresh()");
     L.push("");
-    L.push("def sil():");
+    L.push("def delete():");
     L.push("    global rows");
     L.push("    if sel_id[0] is None: return");
     L.push("    rows = [r for r in rows if r[\"id\"] != sel_id[0]]");
-    L.push("    save_rows(); refresh(); temizle()");
+    L.push("    save_rows(); refresh(); clear()");
     L.push("");
     L.push("def on_select(ev):");
     L.push("    s = "+gv+".selection()");
@@ -1362,7 +1556,7 @@ function generatePython(){
     L.push(gv+".bind(\"<<TreeviewSelect>>\", on_select)");
     state.controls.forEach(c=>{
       const act=btnAction(c);
-      if(act) L.push(ident(c.name)+".config(command="+act.toLowerCase()+")");
+      if(act) L.push(ident(c.name)+".config(command="+ACT_PY[act]+")");
     });
     L.push("load_rows(); refresh()");
     L.push("");
@@ -1490,7 +1684,7 @@ function generateHTML5(){
     const binds=gridBindings(gridCtrl);
     const BIND="{"+binds.map(b=>JSON.stringify(b.key)+":"+JSON.stringify(ident(b.ctrl.name))).join(",")+"}";
     let wire="";
-    state.controls.forEach(c=>{ const a=btnAction(c); if(a) wire+='  W('+JSON.stringify(ident(c.name))+","+a.toLowerCase()+");\n"; });
+    state.controls.forEach(c=>{ const a=btnAction(c); if(a) wire+='  W('+JSON.stringify(ident(c.name))+","+ACT_JS[a]+");\n"; });
     script=
 '<script>\n'+
 '(function(){\n'+
@@ -1510,12 +1704,12 @@ function generateHTML5(){
 '    load().forEach(function(rec){ var tr=document.createElement("tr");\n'+
 '      COLS.forEach(function(k){ var td=document.createElement("td"); td.textContent=(rec[k]!=null?rec[k]:""); tr.appendChild(td); });\n'+
 '      tr.title="Tikla: duzenle  /  Cift tikla: sil";\n'+
-'      tr.onclick=function(){ fill(rec); }; tr.ondblclick=function(){ del(rec.id); };\n'+
+'      tr.onclick=function(){ fill(rec); }; tr.ondblclick=function(){ delById(rec.id); };\n'+
 '      tb.appendChild(tr); }); }\n'+
-'  function ekle(){ var r=load(); var rec=getVals(); rec.id=nextId(r); r.push(rec); save(r); render(); clearIn(); }\n'+
-'  function guncelle(){ if(selId==null) return; var r=load(); for(var i=0;i<r.length;i++){ if(r[i].id===selId){ var v=getVals(); for(var k in v) r[i][k]=v[k]; } } save(r); render(); }\n'+
-'  function del(id){ save(load().filter(function(x){ return x.id!==id; })); render(); clearIn(); }\n'+
-'  function sil(){ if(selId!=null) del(selId); }\n'+
+'  function insert(){ var r=load(); var rec=getVals(); rec.id=nextId(r); r.push(rec); save(r); render(); clearIn(); }\n'+
+'  function update(){ if(selId==null) return; var r=load(); for(var i=0;i<r.length;i++){ if(r[i].id===selId){ var v=getVals(); for(var k in v) r[i][k]=v[k]; } } save(r); render(); }\n'+
+'  function delById(id){ save(load().filter(function(x){ return x.id!==id; })); render(); clearIn(); }\n'+
+'  function removeSel(){ if(selId!=null) delById(selId); }\n'+
 '  function W(id,fn){ var b=el(id); if(b) b.addEventListener("click", fn); }\n'+
 wire+
 '  render();\n'+
@@ -1549,6 +1743,278 @@ wire+
 body+'\n  </div></div>\n'+script+'\n</body>\n</html>';
 }
 
+/* ---- WSO VBScript (Scripting.WindowSystemObject) ---- */
+function vbsLit(s){ return '"'+String(s).replace(/"/g,'""').replace(/[\r\n]+/g," ")+'"'; }
+function wsoColor(hex){ // #RRGGBB -> WSO renk formati &H00BBGGRR
+  const n=parseInt(hex.slice(1),16), r=(n>>16)&255, g=(n>>8)&255, b=n&255;
+  const h2=x=>("0"+x.toString(16)).slice(-2).toUpperCase();
+  return "&H00"+h2(b)+h2(g)+h2(r);
+}
+function generateWso(){
+  const f=state.form, grid=firstGrid(), hasDb=!!grid, binds=grid?gridBindings(grid):[];
+  const cw=f.width, ch=f.height-26;
+  const gv=grid?ident(grid.name):null;
+  const cls=ident(f.name)||"Form1";
+  const db=f.db||{type:"xml"}, sql=hasDb && db.type==="sqlserver";
+  const server=(db.server&&db.server.trim())?db.server.trim():".\\SQLEXPRESS";
+  const dbname=(db.database&&db.database.trim())?db.database.trim():cls;
+  const auth=(db.user&&db.user.trim())
+    ? ("User ID="+db.user.trim()+";Password="+(db.pass||""))
+    : "Integrated Security=SSPI";
+  const L=[];
+  L.push("' Quick Form Studio - WSO VBScript (Scripting.WindowSystemObject)");
+  L.push("' http://www.veretennikov.org  -  wscript "+cls+".vbs ile calistirin.");
+  if(hasDb){
+    if(sql) L.push("' Veritabani: SQL Server ("+server+" / "+dbname+") - ADODB; yoksa otomatik olusturulur.");
+    else L.push("' Veritabani: ADODB.Recordset -> XML dosyasi (adPersistXML); dosya yoksa otomatik olusturulur.");
+  }
+  L.push("Option Explicit");
+  const dims=f.controls.filter(c=>c.type!=="Label").map(c=>ident(c.name));
+  L.push("Dim Wso, Form, col");
+  if(dims.length) L.push("Dim "+dims.join(", "));
+  if(hasDb){
+    if(sql) L.push("Dim ConnStr, MasterStr, selId");
+    else L.push("Dim Fso, Rs, DataFile, selId");
+  }
+  L.push("");
+  if(hasDb) L.push("selId = -1");
+  L.push('Set Wso = CreateObject("Scripting.WindowSystemObject")');
+  L.push("Wso.EnableVisualStyles = True");
+  L.push("");
+  L.push("Set Form = Wso.CreateForm(0, 0, 0, 0)");
+  L.push("Form.Text = "+vbsLit(f.text||f.name));
+  L.push("Form.ClientWidth = "+cw);
+  L.push("Form.ClientHeight = "+ch);
+  if(f.back) L.push("Form.Color = "+wsoColor(f.back));
+  L.push("Form.CenterControl()");
+  L.push("");
+  f.controls.forEach(c=>{
+    const v=ident(c.name);
+    switch(c.type){
+      case "Label":
+        L.push("Form.TextOut "+c.left+", "+(c.top+3)+", "+vbsLit(c.text)); return;
+      case "TextBox":
+        L.push("Set "+v+" = Form.CreateEdit("+c.left+", "+c.top+", "+c.width+", "+c.height+")");
+        L.push(v+".Id = "+vbsLit(c.name)); break;
+      case "Button":
+        L.push("Set "+v+" = Form.CreateButton("+c.left+", "+c.top+", "+c.width+", "+c.height+", "+vbsLit(c.text)+")"); break;
+      case "ComboBox":
+        L.push("Set "+v+" = Form.CreateComboBox("+c.left+", "+c.top+", "+c.width+", "+Math.max(c.height,160)+")");
+        L.push(v+".Id = "+vbsLit(c.name));
+        c.items.forEach(it=> L.push(v+".Add "+vbsLit(it)));
+        if(c.items.length) L.push(v+".ItemIndex = 0"); break;
+      case "CheckBox":
+        L.push("Set "+v+" = Form.CreateCheckBox("+c.left+", "+c.top+", "+c.width+", "+c.height+", "+vbsLit(c.text)+")");
+        L.push(v+".Id = "+vbsLit(c.name));
+        if(c.checked) L.push(v+".Checked = True"); break;
+      case "RadioButton":
+        L.push("Set "+v+" = Form.CreateRadioButton("+c.left+", "+c.top+", "+c.width+", "+c.height+", "+vbsLit(c.text)+")");
+        if(c.checked) L.push(v+".Checked = True"); break;
+      case "ListBox":
+        L.push("Set "+v+" = Form.CreateListBox("+c.left+", "+c.top+", "+c.width+", "+c.height+")");
+        c.items.forEach(it=> L.push(v+".Add "+vbsLit(it))); break;
+      case "DataGridView":
+        L.push("Set "+v+" = Form.CreateListView("+c.left+", "+c.top+", "+c.width+", "+c.height+', Wso.Translate("LVS_REPORT"))');
+        L.push(v+".GridLines = True");
+        L.push(v+".RowSelect = True");
+        (c.columns.length?c.columns:[{name:"id",width:80}]).forEach(col=>{
+          L.push("Set col = "+v+".Columns.Add("+vbsLit(col.name)+") : col.Width = "+col.width);
+        });
+        break;
+      case "PictureBox":
+        L.push("Set "+v+" = Form.CreateFrame("+c.left+", "+c.top+", "+c.width+", "+c.height+")");
+        L.push(v+".Border = True"); break;
+      case "Panel":
+        L.push("Set "+v+" = Form.CreateFrame("+c.left+", "+c.top+", "+c.width+", "+c.height+")");
+        L.push(v+".BevelOuter = 1"); break;
+      case "GroupBox":
+        L.push("Set "+v+" = Form.CreateFrame("+c.left+", "+c.top+", "+c.width+", "+c.height+")");
+        L.push(v+".GroupBox = True");
+        L.push(v+".Text = "+vbsLit(c.text)); break;
+    }
+    if(c.back && ["TextBox","ComboBox","ListBox","Panel","PictureBox","Button"].includes(c.type))
+      L.push(v+".Color = "+wsoColor(c.back));
+    const act=btnAction(c);
+    if(hasDb && act) L.push(v+'.OnClick = GetRef("Do'+ACT_CS[act]+'")');
+    if(hasDb && c.type==="DataGridView") L.push(v+'.OnClick = GetRef("GridSel")');
+  });
+  L.push("");
+  if(hasDb){
+    L.push("InitData");
+    L.push("LoadGrid");
+  }
+  L.push("Form.Show()");
+  L.push("Wso.Run()");
+  L.push("");
+  if(hasDb){
+    const nonId=grid.columns.filter(col=>col.name!=="id");
+    const colsSql=["id INT PRIMARY KEY"].concat(nonId.map(c2=>bindKey(c2.name)+" NVARCHAR(255)")).join(", ");
+    const kd=col=>bindKey(col.name);
+    if(sql){
+      // ---------- SQL Server (ADODB.Connection) ----------
+      L.push("Sub InitData()");
+      L.push('  ConnStr = "Provider=SQLOLEDB;Data Source='+server+';Initial Catalog='+dbname+';'+auth+'"');
+      L.push('  MasterStr = "Provider=SQLOLEDB;Data Source='+server+';Initial Catalog=master;'+auth+'"');
+      L.push('  Dim cn : Set cn = CreateObject("ADODB.Connection")');
+      L.push("  cn.Open MasterStr");
+      L.push('  cn.Execute "IF DB_ID(\''+dbname+'\') IS NULL CREATE DATABASE ['+dbname+']"');
+      L.push("  cn.Close");
+      L.push("  cn.Open ConnStr");
+      L.push('  cn.Execute "IF OBJECT_ID(\'Kayitlar\',\'U\') IS NULL CREATE TABLE Kayitlar ('+colsSql+')"');
+      L.push("  cn.Close");
+      L.push("End Sub");
+      L.push("");
+      L.push("Function Q(s)");
+      L.push('  Q = "N\'" & Replace(s, "\'", "\'\'") & "\'"');
+      L.push("End Function");
+      L.push("");
+      L.push("Sub LoadGrid()");
+      L.push("  "+gv+".Clear");
+      L.push('  Dim cn : Set cn = CreateObject("ADODB.Connection") : cn.Open ConnStr');
+      L.push('  Dim rs : Set rs = cn.Execute("SELECT * FROM Kayitlar ORDER BY id")');
+      L.push("  Dim it");
+      L.push("  Do While Not rs.EOF");
+      L.push('    Set it = '+gv+'.Add(CStr(rs("id")))');
+      nonId.forEach((col,idx)=> L.push('    it.SubItems('+idx+') = rs("'+kd(col)+'") & ""'));
+      L.push("    rs.MoveNext");
+      L.push("  Loop");
+      L.push("  cn.Close");
+      L.push("End Sub");
+      L.push("");
+      L.push("Function NextId()");
+      L.push('  Dim cn : Set cn = CreateObject("ADODB.Connection") : cn.Open ConnStr');
+      L.push('  Dim rs : Set rs = cn.Execute("SELECT ISNULL(MAX(id),0)+1 FROM Kayitlar")');
+      L.push("  NextId = rs(0)");
+      L.push("  cn.Close");
+      L.push("End Function");
+      L.push("");
+      L.push("Sub Exec(sqlText)");
+      L.push('  Dim cn : Set cn = CreateObject("ADODB.Connection") : cn.Open ConnStr');
+      L.push("  cn.Execute sqlText");
+      L.push("  cn.Close");
+      L.push("End Sub");
+      L.push("");
+      L.push("Sub DoInsert(Sender)");
+      L.push('  Exec "INSERT INTO Kayitlar (id, '+nonId.map(kd).join(", ")+') VALUES (" & NextId() & ", " & '+
+        nonId.map(col=>{ const b=boundControl(col.name); return "Q("+(b?(ident(b.name)+".Text"):'""')+")"; }).join(' & ", " & ')+' & ")"');
+      L.push("  LoadGrid");
+      L.push("  DoClear");
+      L.push("End Sub");
+      L.push("");
+      L.push("Sub DoUpdate(Sender)");
+      L.push("  If selId < 0 Then Exit Sub");
+      L.push('  Exec "UPDATE Kayitlar SET " & '+
+        nonId.filter(col=>boundControl(col.name)).map(col=>{ const b=boundControl(col.name); return '"'+kd(col)+' = " & Q('+ident(b.name)+'.Text)'; }).join(' & ", " & ')+' & " WHERE id = " & selId');
+      L.push("  LoadGrid");
+      L.push("End Sub");
+      L.push("");
+      L.push("Sub DoDelete(Sender)");
+      L.push("  If selId < 0 Then Exit Sub");
+      L.push('  Exec "DELETE FROM Kayitlar WHERE id = " & selId');
+      L.push("  LoadGrid");
+      L.push("  DoClear");
+      L.push("End Sub");
+    } else {
+      // ---------- XML (disconnected ADODB.Recordset, adPersistXML) ----------
+      L.push("Sub InitData()");
+      L.push('  Set Fso = CreateObject("Scripting.FileSystemObject")');
+      if(db.path&&db.path.trim())
+        L.push("  DataFile = "+vbsLit(db.path.trim()));
+      else
+        L.push('  DataFile = Fso.GetParentFolderName(WScript.ScriptFullName) & "\\'+cls+'_data.xml"');
+      L.push('  Set Rs = CreateObject("ADODB.Recordset")');
+      L.push("  If Fso.FileExists(DataFile) Then");
+      L.push("    Rs.Open DataFile, , 3, 3, 256      ' adOpenStatic, adLockOptimistic, adCmdFile");
+      L.push("  Else");
+      L.push('    Rs.Fields.Append "id", 3           \' adInteger');
+      nonId.forEach(col=> L.push('    Rs.Fields.Append "'+kd(col)+'", 202, 255  \' adVarWChar'));
+      L.push("    Rs.Open");
+      L.push("    SaveData                           ' dosyayi olustur");
+      L.push("  End If");
+      L.push("End Sub");
+      L.push("");
+      L.push("Sub SaveData()");
+      L.push("  If Fso.FileExists(DataFile) Then Fso.DeleteFile DataFile");
+      L.push("  Rs.Save DataFile, 1                  ' adPersistXML");
+      L.push("End Sub");
+      L.push("");
+      L.push("Sub LoadGrid()");
+      L.push("  "+gv+".Clear");
+      L.push("  Dim it");
+      L.push("  If Not (Rs.BOF And Rs.EOF) Then");
+      L.push("    Rs.MoveFirst");
+      L.push("    Do While Not Rs.EOF");
+      L.push('      Set it = '+gv+'.Add(CStr(Rs("id")))');
+      nonId.forEach((col,idx)=> L.push('      it.SubItems('+idx+') = Rs("'+kd(col)+'") & ""'));
+      L.push("      Rs.MoveNext");
+      L.push("    Loop");
+      L.push("  End If");
+      L.push("End Sub");
+      L.push("");
+      L.push("Function NextId()");
+      L.push("  Dim m : m = 0");
+      L.push("  If Not (Rs.BOF And Rs.EOF) Then");
+      L.push("    Rs.MoveFirst");
+      L.push("    Do While Not Rs.EOF");
+      L.push('      If CLng(Rs("id")) > m Then m = CLng(Rs("id"))');
+      L.push("      Rs.MoveNext");
+      L.push("    Loop");
+      L.push("  End If");
+      L.push("  NextId = m + 1");
+      L.push("End Function");
+      L.push("");
+      L.push("Sub DoInsert(Sender)");
+      L.push("  Dim newId : newId = NextId()      ' AddNew'den ONCE (NextId cursor'u gezdirir)");
+      L.push("  Rs.AddNew");
+      L.push('  Rs("id") = newId');
+      nonId.forEach(col=>{ const b=boundControl(col.name); L.push('  Rs("'+kd(col)+'") = '+(b?(ident(b.name)+".Text"):'""')); });
+      L.push("  Rs.Update");
+      L.push("  SaveData");
+      L.push("  LoadGrid");
+      L.push("  DoClear");
+      L.push("End Sub");
+      L.push("");
+      L.push("Sub DoUpdate(Sender)");
+      L.push("  If selId < 0 Then Exit Sub");
+      L.push('  Rs.Filter = "id = " & selId');
+      L.push("  If Not Rs.EOF Then");
+      nonId.forEach(col=>{ const b=boundControl(col.name); if(b) L.push('    Rs("'+kd(col)+'") = '+ident(b.name)+".Text"); });
+      L.push("    Rs.Update");
+      L.push("  End If");
+      L.push("  Rs.Filter = 0                        ' adFilterNone");
+      L.push("  SaveData");
+      L.push("  LoadGrid");
+      L.push("End Sub");
+      L.push("");
+      L.push("Sub DoDelete(Sender)");
+      L.push("  If selId < 0 Then Exit Sub");
+      L.push('  Rs.Filter = "id = " & selId');
+      L.push("  If Not Rs.EOF Then Rs.Delete");
+      L.push("  Rs.Filter = 0");
+      L.push("  SaveData");
+      L.push("  LoadGrid");
+      L.push("  DoClear");
+      L.push("End Sub");
+    }
+    L.push("");
+    L.push("Sub GridSel(Sender)");
+    L.push("  Dim i : i = "+gv+".ItemIndex");
+    L.push("  If i < 0 Then Exit Sub");
+    L.push("  selId = CLng("+gv+".Item(i).Text)");
+    nonId.forEach((col,idx)=>{ const b=boundControl(col.name); if(b) L.push("  "+ident(b.name)+".Text = "+gv+".Item(i).SubItems("+idx+")"); });
+    L.push("End Sub");
+    L.push("");
+    L.push("Sub DoClear()");
+    L.push("  selId = -1");
+    binds.forEach(b=>{
+      if(b.ctrl.type==="ComboBox") L.push("  "+ident(b.ctrl.name)+".ItemIndex = -1");
+      else L.push("  "+ident(b.ctrl.name)+'.Text = ""');
+    });
+    L.push("End Sub");
+  }
+  return L.join("\r\n");
+}
+
 /* ============================================================================
    İndirme yönlendiricisi
 ============================================================================ */
@@ -1557,6 +2023,16 @@ function utf8Bytes(str, bom){
   if(!bom) return body;
   const out=new Uint8Array(body.length+3);
   out.set([0xEF,0xBB,0xBF],0); out.set(body,3); return out;
+}
+// WSH (.vbs) UTF-8'i desteklemez; Unicode script = UTF-16 LE + BOM
+function utf16Bytes(str){
+  const out=new Uint8Array(2+str.length*2);
+  out[0]=0xFF; out[1]=0xFE;
+  for(let i=0;i<str.length;i++){
+    const c=str.charCodeAt(i);
+    out[2+i*2]=c&255; out[3+i*2]=(c>>8)&255;
+  }
+  return out;
 }
 function triggerDownload(name, bytes, mime){
   const blob=new Blob([bytes],{type:mime});
@@ -1585,6 +2061,7 @@ function doDownload(lang){
   else if(lang==="cpp"){ triggerDownload(base+".cpp", utf8Bytes(generateCpp(),true), "text/plain"); toast(t("tDownloaded")+" "+base+".cpp (Win32)"); }
   else if(lang==="py"){  triggerDownload(base+".py", utf8Bytes(generatePython(),false), "text/x-python"); toast(t("tDownloaded")+" "+base+".py (Tkinter)"); }
   else if(lang==="html"){ triggerDownload(base+".html", utf8Bytes(generateHTML5(),false), "text/html"); toast(t("tDownloaded")+" "+base+".html (localStorage)"); }
+  else if(lang==="wso"){ triggerDownload(base+".vbs", utf16Bytes(generateWso()), "text/vbscript"); toast(t("tDownloaded")+" "+base+".vbs (WSO)"); }
 }
 
 /* ============================================================================
@@ -1656,6 +2133,146 @@ function toast(msg,err){
 }
 
 /* ============================================================================
+   Form sekmeleri (çoklu form)
+============================================================================ */
+const formTabs=document.getElementById("formTabs");
+function renderTabs(){
+  let h="";
+  state.forms.forEach((f,i)=>{
+    h+='<div class="ftab'+(i===state.active?" active":"")+'" data-fi="'+i+'">'+
+       '<span class="fn">'+esc(f.name)+'</span>'+
+       (state.forms.length>1?'<span class="x" data-fx="'+i+'" title="Sil">✕</span>':'')+'</div>';
+  });
+  formTabs.innerHTML=h+'<button id="addTab" title="'+attr(t("newForm"))+'">＋</button>';
+  formTabs.querySelectorAll(".ftab").forEach(tb=>{
+    tb.addEventListener("click",e=>{ if(e.target.classList.contains("x")) return; switchForm(+tb.dataset.fi); });
+    tb.querySelector(".fn").addEventListener("dblclick",e=>{ e.stopPropagation(); renameForm(+tb.dataset.fi); });
+  });
+  formTabs.querySelectorAll("[data-fx]").forEach(x=>x.addEventListener("click",e=>{ e.stopPropagation(); deleteForm(+x.dataset.fx); }));
+  document.getElementById("addTab").addEventListener("click",addForm);
+}
+function renderActiveForm(){
+  client.querySelectorAll(".ctrl").forEach(e=>e.remove());
+  clearGuides();
+  state.controls.forEach(renderControl);
+  applyFormStyle(); titleTxt.textContent=state.form.text||state.form.name;
+  select(null);
+}
+function switchForm(i){
+  if(i===state.active) return;
+  state.active=i; state.selId=null;
+  renderTabs(); renderActiveForm();
+}
+function addForm(){
+  let n=1; const names=state.forms.map(f=>f.name);
+  while(names.indexOf("Form"+n)>=0) n++;
+  state.forms.push(makeForm("Form"+n));
+  state.active=state.forms.length-1; state.selId=null;
+  renderTabs(); renderActiveForm();
+  toast(t("tFormAdded"));
+}
+function renameForm(i){
+  const cur=state.forms[i].name;
+  const v=prompt(t("renameForm"), cur);
+  if(v==null) return;
+  const nn=ident(v)||cur;
+  const oldText=state.forms[i].text;
+  state.forms[i].name=nn;
+  if(!oldText || oldText===cur) state.forms[i].text=nn;
+  renderTabs();
+  if(i===state.active){ applyFormStyle(); titleTxt.textContent=state.form.text||state.form.name; if(!state.selId) renderProps(); }
+}
+function deleteForm(i){
+  if(state.forms.length<=1) return;
+  if(!confirm(t("deleteForm"))) return;
+  state.forms.splice(i,1);
+  if(state.active>=state.forms.length) state.active=state.forms.length-1;
+  else if(i<state.active) state.active--;
+  state.selId=null;
+  renderTabs(); renderActiveForm();
+}
+
+/* ============================================================================
+   Olay (event) kod editörü — kontrole çift tıkla
+============================================================================ */
+const EVENTS={
+  Button:["Click"], TextBox:["TextChanged","Enter","Leave","KeyDown"],
+  ComboBox:["SelectedIndexChanged","TextChanged"], CheckBox:["CheckedChanged","Click"],
+  RadioButton:["CheckedChanged","Click"], ListBox:["SelectedIndexChanged","DoubleClick"],
+  DataGridView:["SelectionChanged","CellClick","CellDoubleClick"],
+  PictureBox:["Click"], Panel:["Click"], GroupBox:[], Label:["Click"],
+};
+const EVTSIG={
+  Click:["EventHandler","EventArgs"], DoubleClick:["EventHandler","EventArgs"],
+  TextChanged:["EventHandler","EventArgs"], Enter:["EventHandler","EventArgs"],
+  Leave:["EventHandler","EventArgs"], CheckedChanged:["EventHandler","EventArgs"],
+  SelectedIndexChanged:["EventHandler","EventArgs"], SelectionChanged:["EventHandler","EventArgs"],
+  KeyDown:["KeyEventHandler","KeyEventArgs"],
+  CellClick:["DataGridViewCellEventHandler","DataGridViewCellEventArgs"],
+  CellDoubleClick:["DataGridViewCellEventHandler","DataGridViewCellEventArgs"],
+};
+function snippets(){
+  const base=[
+    {label:t("snipClose"),  code:"this.Close();"},
+    {label:t("snipSave"),   code:"Insert();"},
+    {label:t("snipUpdate"), code:"Update();"},
+    {label:t("snipDelete"), code:"Delete();"},
+    {label:t("snipClear"),  code:"Clear();"},
+    {label:t("snipMsg"),    code:'MessageBox.Show("Mesaj");'},
+    {label:t("snipConfirm"),code:'if (MessageBox.Show("Emin misiniz?", "Onay", MessageBoxButtons.YesNo) == DialogResult.Yes)\n{\n    \n}'},
+  ];
+  state.forms.forEach(f=>{ if(f!==state.form) base.push({label:t("snipOpen")+" "+f.name, code:"new "+ident(f.name)+"().Show();"}); });
+  return base;
+}
+let evtCtx=null;
+function openEvent(ctrlId){
+  const c=getCtrl(ctrlId); if(!c) return;
+  const evs=EVENTS[c.type]||["Click"];
+  if(!evs.length){ toast(t("noEvents")); return; }
+  evtCtx={ctrlId:ctrlId, ev:evs[0]};
+  document.getElementById("evtTitle").textContent=c.name+" ("+c.type+")";
+  document.getElementById("evtHint").textContent=t("evtHint");
+  const sel=document.getElementById("evtSelect");
+  sel.innerHTML=evs.map(e=>'<option'+(c.events[e]?' data-has="1"':'')+'>'+e+(c.events[e]?" ●":"")+'</option>').join('');
+  const bar=document.getElementById("evtBar");
+  bar.querySelectorAll(".snip").forEach(x=>x.remove());
+  snippets().forEach(s=>{
+    const b=document.createElement("button"); b.className="snip"; b.textContent=s.label;
+    b.addEventListener("click",()=>insertSnip(s.code));
+    bar.appendChild(b);
+  });
+  loadEvt();
+  sel.onchange=()=>{ saveEvtBuffer(); evtCtx.ev=sel.value.replace(/ ●$/,""); loadEvt(); };
+  document.getElementById("evtModal").style.display="flex";
+  document.getElementById("evtCode").focus();
+}
+function loadEvt(){
+  const c=getCtrl(evtCtx.ctrlId);
+  document.getElementById("evtCode").value=(c.events[evtCtx.ev]||"");
+  const defined=Object.keys(c.events).filter(k=>c.events[k]&&c.events[k].trim());
+  document.getElementById("evtList").innerHTML = defined.length
+    ? (esc(t("evtDefined"))+" <b>"+esc(defined.join(", "))+"</b>") : esc(t("evtNone"));
+}
+function saveEvtBuffer(){
+  if(!evtCtx) return;
+  const c=getCtrl(evtCtx.ctrlId); if(!c) return;
+  const code=document.getElementById("evtCode").value;
+  if(code.trim()) c.events[evtCtx.ev]=code; else delete c.events[evtCtx.ev];
+}
+function insertSnip(code){
+  const ta=document.getElementById("evtCode");
+  const p=(ta.selectionStart!=null)?ta.selectionStart:ta.value.length;
+  const before=ta.value.slice(0,p), after=ta.value.slice(p);
+  const ins=(before && !before.endsWith("\n")?"\n":"")+code+"\n";
+  ta.value=before+ins+after;
+  ta.focus(); ta.selectionStart=ta.selectionEnd=(before+ins).length;
+}
+document.getElementById("evtSave").onclick=()=>{ saveEvtBuffer(); document.getElementById("evtModal").style.display="none"; toast(t("evtSaved")); if(state.selId===evtCtx.ctrlId) renderProps(); };
+document.getElementById("evtClose").onclick=()=>{ saveEvtBuffer(); document.getElementById("evtModal").style.display="none"; };
+document.getElementById("evtClear2").onclick=()=>{ const c=getCtrl(evtCtx.ctrlId); delete c.events[evtCtx.ev]; document.getElementById("evtCode").value=""; loadEvt(); };
+document.getElementById("evtModal").addEventListener("click",e=>{ if(e.target.id==="evtModal"){ saveEvtBuffer(); document.getElementById("evtModal").style.display="none"; } });
+
+/* ============================================================================
    Başlangıç: örnek tasarım
 ============================================================================ */
 applyFormStyle();
@@ -1673,6 +2290,7 @@ seed("DataGridView",15,80,c=>{ c.width=490; c.height=215;
 state.controls.forEach(renderControl);
 applyFormStyle(); titleTxt.textContent=state.form.text;
 select(null);
+renderTabs();
 applyLang(curLang);
 </script>
 </body>
